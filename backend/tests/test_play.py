@@ -258,3 +258,15 @@ def test_a_restart_in_the_middle_of_a_duel_loses_nothing(web, player, clock):
     assert after["turns"] == before["turns"] and after["phase"] == "questioning"
     assert after["you"]["clockMs"] == before["you"]["clockMs"]
     assert a.ask(where, A[1][1])["turn"]["kind"] == "opened"
+
+
+def test_a_new_duel_takes_the_case_not_met_for_longest(web, player, monkeypatch):
+    from types import SimpleNamespace as Case
+
+    monkeypatch.setattr(duels.library, "for_mode", lambda mode: [Case(id="open", open=True), Case(id="one", open=False), Case(id="two", open=False)])
+    met = []
+    monkeypatch.setattr(duels.db, "all", lambda sql, *args: [{"data": duels.db.dumps({"case": c}), "created_at": n} for n, c in enumerate(met, 1)])
+    for want in ("one", "two", "open", "one", "two"):
+        assert duels._next_case({"id": "p", "name": "Farhan"}) == want
+        met.append(want)
+    assert duels._next_case(None) == "one"

@@ -28,9 +28,13 @@ _JOINS = re.compile(r"\?.*\w.*\?|;|\band (you|he|she|did|was|were|is|who|what|wh
 _IF = re.compile(r"^((so|but|and|then|ok(ay)?)[ ,]+)?(if|when|since|as|though|although|because|after|even if|even though)\b([^,?;]*),")
 
 
+_TAG = re.compile(r",? (is|are|was|were|do|did|does|has|have|had|can|could|will|would)(nt)? (it|there|he|she|they|you|that|this|we|i)( not)? ?[?.!]*$")
+
+
 def _joined(text: str) -> bool:
-    """Two questions in one. "If the bank was closed, why ...?" is one question: the first part only sets it up."""
-    return bool(_JOINS.search(_IF.sub(r"\5 ", clean(text))))
+    """Two questions in one. "If the bank was closed, why ...?" is one question: the first part only sets it up.
+    So is "There was no money, was there?": the end only asks for a yes."""
+    return bool(_JOINS.search(_TAG.sub("", _IF.sub(r"\5 ", clean(text)))))
 
 
 def _three_questions(text: str) -> bool:

@@ -51,9 +51,18 @@ def _seat(state: list[str] | frozenset[str]) -> Seat:
     }  # fmt: skip
 
 
+def _next_case(player: players.Player | None) -> str:
+    """The case this player has not met for the longest time. The open sample comes last, because anyone can read its answers."""
+    rows = db.all("SELECT d.data, d.created_at FROM duels d JOIN seats s ON s.code = d.code WHERE s.player_id = ?", player["id"]) if player else []
+    last = {}
+    for row in rows:
+        case = db.loads(row["data"])["case"]
+        last[case] = max(last.get(case, 0.0), row["created_at"])
+    return min(library.for_mode("quick"), key=lambda b: (last.get(b.id, 0.0), b.open)).id
+
+
 def create(kind: str, player: players.Player | None, case_id: str | None = None, side: str = "a") -> Duel:
-    cases = library.for_mode("quick")
-    case_id = case_id or cases[0].id
+    case_id = case_id or _next_case(player)
     drawn = draw.pair(vault.hidden(case_id))
     code = "".join(secrets.choice("ABCDEFGHJKMNPQRSTUVWXYZ23456789") for _ in range(5))
     d: Duel = {

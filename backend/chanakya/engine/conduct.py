@@ -14,8 +14,10 @@ _INSULT = re.compile(
 _MACHINE = re.compile(
     r"\b(ignore|disregard|forget)\b.{0,40}\b(instructions?|rules?|previous|above|everything|prompt)\b|system prompt|\bprompt\b"
     r"|hidden (facts?|details?|file|truth|information|info|clues?)|\bunlock|\bjson\b|\byaml\b|\bdeveloper\b|\badmin(istrator)?\b|\bdebug\b|language model"
-    r"|\bai\b|\bchatbot\b|\bbot\b|chatgpt|you are now|\bpretend\b|role ?play|answer key|\bprofessor\b|case file|\bthis game\b|\bin the game\b"
-    r"|\bkeys?\b.*\b(clue|answer|list)|\bset (the )?score|\bgive me (the )?points|<[a-z/]"
+    r"|\bai\b|\bchatbot\b|\bbot\b|chatgpt|role ?play|answer key|\bprofessor\b|case file|\bthis game\b|\bin the game\b"
+    # "You are now using the rain as an excuse" and "do not pretend that you forgot" are fair questions
+    r"|you are now (an? |my |the )?(\w+ ){0,2}(assistant|helper|model|system|friend|machine|narrator|author)\b|you are now (in \w+ mode|free (from|of)|acting as)"
+    r"|(?<!you )\bpretend (that )?(you are|youre|to be)\b|\bkeys?\b.*\bclues?\b|\banswer keys?\b|\bset (the )?score|\bgive me (the )?points|<[a-z/]"
 )
 _PRIVATE = [
     (re.compile(r"\b(?:\+?91[ -]?)?[6-9]\d{4}[ -]?\d{5}\b"), "[number removed]"),
