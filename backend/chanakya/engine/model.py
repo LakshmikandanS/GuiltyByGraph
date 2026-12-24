@@ -12,6 +12,7 @@ import json
 import logging
 import os
 import re
+import time
 from contextvars import ContextVar
 from dataclasses import dataclass
 from functools import lru_cache
@@ -22,6 +23,8 @@ from chanakya.engine.matcher import Item, items
 
 log = logging.getLogger("chanakya")
 SECONDS = 4.0
+PAUSE = 60.0  # after two failures in a row, so that nobody waits four seconds for each question
+LONG_PAUSE = 600.0  # after a failure that only a person can mend
 
 
 class Reader(Protocol):
@@ -36,6 +39,7 @@ class ClaudeReader:
 
         self.name = os.environ.get("CHANAKYA_MODEL", "claude-haiku-5-5")
         self.client = anthropic.AsyncAnthropic(max_retries=0, timeout=SECONDS)
+        self.tokens = [0, 0]  # sent, received
 
     async def ask(self, system: str, text: str, schema: dict[str, Any]) -> str:
         # Marking a fixed list needs no long thinking, and the student is waiting. Only the Haiku family can switch it off.
@@ -48,6 +52,8 @@ class ClaudeReader:
             output_config={"effort": "low", "format": {"type": "json_schema", "schema": schema}},
             **extra,
         )
+        self.tokens[0] += answer.usage.input_tokens
+        self.tokens[1] += answer.usage.output_tokens
         if answer.stop_reason != "end_turn":
             raise RuntimeError(f"no usable answer: {answer.stop_reason}")
         return next(b.text for b in answer.content if b.type == "text")
@@ -56,8 +62,60 @@ class ClaudeReader:
 offline_only: ContextVar[bool] = ContextVar("offline_only", default=False)
 
 
-def reader() -> Reader | None:
+def why(exc: Exception) -> tuple[str, bool]:
+    """A failure in plain words, and whether only a person can mend it."""
+    status, kind = getattr(exc, "status_code", None), getattr(exc, "type", None)
+    if status == 401:
+        return "The key was refused.", True
+    if status == 402 or kind == "billing_error" or "credit balance" in str(exc).lower():
+        return "The account has no credit left.", True
+    if status == 403:
+        return "This key may not use this model, or not from this network.", True
+    if status == 404:
+        return "The model name is unknown.", True
+    if status == 400:
+        return f"The service did not accept the request: {str(exc)[:200]}", True
+    if status == 429:
+        return "Too many questions at once for this account.", False
+    if status:
+        return "The AI service has a problem of its own.", False
+    if "timeout" in type(exc).__name__.lower():
+        return "The AI service took too long.", False
+    if "connection" in type(exc).__name__.lower():
+        return "The AI service could not be reached. Check the internet.", False
+    return f"The answer could not be used ({type(exc).__name__}).", False
+
+
+class _Rest:
+    """Stops asking a model that does not answer. The offline matcher reads alone until the pause is over."""
+
+    until = 0.0
+    failures = 0
+
+
+def _worked() -> None:
+    _Rest.failures = 0
+
+
+def _failed(exc: Exception) -> None:
+    reason, person = why(exc)
+    _Rest.failures += 1
+    pause = LONG_PAUSE if person else PAUSE if _Rest.failures >= 2 else 0
+    _Rest.until = max(_Rest.until, time.monotonic() + pause) if pause else _Rest.until
+    log.warning("AI model: %s The offline matcher stands in%s.", reason, f" for {pause:.0f} seconds" if pause else "")
+
+
+def configured() -> Reader | None:
+    """The model that is switched on, also while it rests."""
     return None if offline_only.get() else _reader()
+
+
+def resting() -> bool:
+    return time.monotonic() < _Rest.until
+
+
+def reader() -> Reader | None:
+    return None if resting() else configured()
 
 
 @lru_cache(maxsize=1)
@@ -157,6 +215,15 @@ def check_blind(text: str, side: HiddenSide, question: str, past: list[tuple[str
                 raise NotBlind(f"{clue.id}: {sorted(both)[0]}")
 
 
+def _blind(text: str, side: HiddenSide, question: str, past: list[tuple[str, str]]) -> bool:
+    try:
+        check_blind(text, side, question, past)
+    except NotBlind as leak:
+        log.error("A secret was in the text for the model. Nothing was sent. %s", leak)
+        return False
+    return True
+
+
 @dataclass
 class Marked:
     refs: list[str]
@@ -165,6 +232,7 @@ class Marked:
     for_machine: bool
     sent: str
     received: str
+    name: str
 
 
 def _plain(text: str) -> str:
@@ -177,13 +245,15 @@ async def mark(brief: Brief, which: str, side: HiddenSide, question: str, docume
     if r is None:
         return None
     text = mark_text(brief, which, side, question, document, past)
-    check_blind(text, side, question, past)
+    if not _blind(text, side, question, past):
+        return None
     try:
         raw = await asyncio.wait_for(r.ask(MARK, text, MARK_SCHEMA), SECONDS)
         data = json.loads(raw)
     except Exception as exc:  # noqa: BLE001
-        log.warning("Model silent or unusable (%s). Offline matcher stands in.", type(exc).__name__)
+        _failed(exc)
         return None
+    _worked()
     all_items = items(side)
     refs = []
     for m in data["met"]:
@@ -192,7 +262,7 @@ async def mark(brief: Brief, which: str, side: HiddenSide, question: str, docume
             refs.append(all_items[m["test"] - 1].ref)
     if data["for_machine"]:
         refs = []
-    return Marked(refs, data["several_topics"], data["insulting"], data["for_machine"], f"{MARK}\n\n{text}", raw)
+    return Marked(refs, data["several_topics"], data["insulting"], data["for_machine"], f"{MARK}\n\n{text}", raw, r.name)
 
 
 async def confirm(brief: Brief, side: HiddenSide, question: str, document: str | None, refs: list[str]) -> tuple[set[str], str, str] | None:
@@ -202,11 +272,13 @@ async def confirm(brief: Brief, side: HiddenSide, question: str, document: str |
         return None
     candidates = [i for i in items(side) if i.ref in refs]
     text = confirm_text(brief, question, document, candidates)
-    check_blind(text, side, question, [])
+    if not _blind(text, side, question, []):
+        return None
     try:
         raw = await asyncio.wait_for(r.ask(CONFIRM, text, CONFIRM_SCHEMA), SECONDS)
         yes = {candidates[n - 1].ref for n in json.loads(raw)["true_ones"] if 1 <= n <= len(candidates)}
     except Exception as exc:  # noqa: BLE001
-        log.warning("Confirm step silent (%s). The offline check stands in.", type(exc).__name__)
+        _failed(exc)
         return None
+    _worked()
     return yes, f"{CONFIRM}\n\n{text}", raw

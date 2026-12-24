@@ -271,5 +271,5 @@ def sample() -> Json:
 
 @router.get("/demo")
 def demo(request: Request) -> Json:
-    r = model.reader()
-    return {"baseUrl": base_url(request), "model": r.name if r else "offline matcher", "wordModel": meaning.ready(), "cases": len(library.briefs())}
+    r = model.configured()
+    return {"baseUrl": base_url(request), "model": r.name if r else "offline matcher", "modelResting": bool(r) and model.resting(), "wordModel": meaning.ready(), "cases": len(library.briefs())}

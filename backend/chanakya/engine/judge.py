@@ -61,7 +61,7 @@ async def judge(brief: Brief, which: str, side: HiddenSide, text: str, document:
     found = list(dict.fromkeys(offline + (marked.refs if marked else [])))
     steps.append(f"Offline matcher found: {', '.join(offline) or 'nothing'}.")
     if marked:
-        v.log |= {"provider": model.reader().name, "sent": marked.sent, "received": marked.received}
+        v.log |= {"provider": marked.name, "sent": marked.sent, "received": marked.received}
         steps.append(f"Language model found: {', '.join(marked.refs) or 'nothing'}.")
         if marked.for_machine:
             v.machine = True

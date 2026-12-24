@@ -1,4 +1,5 @@
 """Starts CHANAKYA on this computer: python start.py
+Switches the AI model on and checks it:  python start.py ai
 
 The first start sets everything up and needs the internet. After that it runs without it.
 Phones on the same Wi-Fi open the address that is printed.
@@ -6,6 +7,7 @@ Phones on the same Wi-Fi open the address that is printed.
 
 from __future__ import annotations
 
+import getpass
 import hashlib
 import os
 import shutil
@@ -68,16 +70,48 @@ def settings() -> None:
             os.environ.setdefault(name.strip(), value.strip().strip("\"'"))
 
 
+def ask_for_key() -> None:
+    """The key goes into .env on this computer. Git ignores that file."""
+    print("\nPaste your Claude API key and press Enter. It stays hidden while you paste.")
+    print("You get one at https://platform.claude.com, under API keys. The account there needs credit.")
+    key = getpass.getpass("Key: ").strip()
+    if not key.startswith("sk-ant-") or any(c.isspace() for c in key):
+        sys.exit("That is not a Claude API key. It begins with sk-ant-. Nothing was saved.")
+    file = ROOT / ".env"
+    lines = file.read_text("utf-8").splitlines() if file.exists() else []
+    lines = [line for line in lines if line.partition("=")[0].strip() != "ANTHROPIC_API_KEY"] + [f"ANTHROPIC_API_KEY={key}"]
+    file.touch(mode=0o600)
+    file.write_text("\n".join(lines) + "\n", "utf-8")
+    os.environ["ANTHROPIC_API_KEY"] = key
+    print("Saved in .env on this computer.")
+
+
+def switch_ai_on() -> None:
+    if not os.environ.get("ANTHROPIC_API_KEY"):
+        ask_for_key()
+    check = [str(PYTHON), "scripts/check_ai.py"]
+    code = subprocess.run(check, cwd=BACK, check=False).returncode
+    if code == 3:  # the key was refused
+        ask_for_key()
+        code = subprocess.run(check, cwd=BACK, check=False).returncode
+    sys.exit(code)
+
+
 def main() -> None:
     if sys.version_info < (3, 11):
         sys.exit("Python 3.11 or later is needed.")
+    if sys.argv[1:] not in ([], ["ai"]):
+        sys.exit("Use: python start.py   or: python start.py ai")
     settings()
     packages()
     if subprocess.run([str(PYTHON), "scripts/get_word_model.py"], cwd=BACK, check=False).returncode:
         print("Going on without the word model. The witness understands fewer ways to ask the same thing.")
+    if sys.argv[1:] == ["ai"]:
+        switch_ai_on()
     pages()
     url = os.environ.setdefault("CHANAKYA_URL", f"http://{address()}:{PORT}")
-    print(f"\n  On this computer:  http://localhost:{PORT}\n  On phones nearby:  {url}\n  Big screen:        http://localhost:{PORT}/stage\n  Stop with Ctrl+C\n", flush=True)
+    ai = "on" if os.environ.get("ANTHROPIC_API_KEY") and os.environ.get("CHANAKYA_OFFLINE") != "1" else "off (switch it on with: python start.py ai)"
+    print(f"\n  On this computer:  http://localhost:{PORT}\n  On phones nearby:  {url}\n  Big screen:        http://localhost:{PORT}/stage\n  AI model:          {ai}\n  Stop with Ctrl+C\n", flush=True)
     try:
         run(PYTHON, "-m", "uvicorn", "chanakya.main:app", "--host", "0.0.0.0", "--port", PORT, "--log-level", "warning", cwd=BACK)
     except KeyboardInterrupt:

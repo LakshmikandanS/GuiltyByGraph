@@ -19,7 +19,7 @@ export function StageOpen() {
       {bad && <p role="alert" className="refused">{bad}</p>}
       <button type="button" className="btn wide" onClick={open}>Open the prepared duel</button>
       <form className="enter" onSubmit={(e) => { e.preventDefault(); if (code.trim()) go(`/stage/${code.trim().toUpperCase()}`); }}><label htmlFor="sc">Show a running duel</label><div><input id="sc" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Code" autoComplete="off" /><button className="btn quietbtn" disabled={!code.trim()}>Show</button></div></form>
-      {demo && <dl className="facts"><dt>Address for phones</dt><dd>{demo.baseUrl}</dd><dt>AI model</dt><dd>{demo.model}</dd><dt>Offline word model</dt><dd>{demo.wordModel ? "ready" : "not installed"}</dd><dt>Cases</dt><dd>{demo.cases}</dd></dl>}
+      {demo && <dl className="facts"><dt>Address for phones</dt><dd>{demo.baseUrl}</dd><dt>AI model</dt><dd>{demo.model}{demo.modelResting ? " (not answering, the offline matcher reads alone)" : ""}</dd><dt>Offline word model</dt><dd>{demo.wordModel ? "ready" : "not installed"}</dd><dt>Cases</dt><dd>{demo.cases}</dd></dl>}
     </main>
   );
 }
