@@ -1,0 +1,11 @@
+Witness portraits (ram, kumar, meena, sita, selvam)
+
+Every witness is an invented person. No photograph and no real person was used.
+The drawings were made by code written for this project.
+
+Source data
+- Head, shapes and rig: MakeHuman / MPFB2 data, CC0 1.0
+- Expressions: Face Units pack by Mika Suominen, CC0 1.0
+- Both were taken from the Python package "anny" 0.6.2. Its own code (Apache 2.0) is not used.
+
+Tools: NumPy, SciPy, scikit-image, Numba (BSD), Pillow (MIT-CMU)

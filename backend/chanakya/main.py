@@ -1,10 +1,10 @@
-"""The web service. Each area of the product lives in its own router under ``chanakya.api``."""
+"""The web service: one process, one database file, one address for the pages, the API and the live connection."""
 
 from __future__ import annotations
 
-import importlib
+import asyncio
+import contextlib
 import logging
-from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
@@ -13,75 +13,65 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from chanakya import db
+from chanakya.api import routes, sockets
+from chanakya.engine import gate, meaning
+from chanakya.engine.guard import Leak
+from chanakya.play import duels
 
 log = logging.getLogger("chanakya")
-
-ROUTERS = ("players", "cases", "runs", "daily", "duels", "live", "path", "progress", "professor", "demo")
 STATIC = Path(__file__).parent / "static"
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
+@contextlib.asynccontextmanager
+async def lifespan(_: FastAPI):
     db.connect()
-    for hook in app.state.startup:
-        result = hook()
-        if hasattr(result, "__await__"):
-            await result
+    meaning.ready()
+    await gate.close_failing_cases()
+    task = asyncio.create_task(duels.clockwork())
     yield
+    task.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await task
 
 
-def create_app() -> FastAPI:
-    app = FastAPI(title="CHANAKYA", version="0.1.0", lifespan=lifespan)
-    app.state.startup = []
-    app.state.missing = []
-
-    for name in ROUTERS:
-        full = f"chanakya.api.{name}"
-        try:
-            module = importlib.import_module(full)
-        except ModuleNotFoundError as exc:
-            if exc.name != full:
-                raise
-            app.state.missing.append(name)
-            log.warning("router %s is not there yet", name)
-            continue
-        app.include_router(module.router)
-        if hasattr(module, "on_startup"):
-            app.state.startup.append(module.on_startup)
-
-    @app.get("/api/v1/health")
-    def health() -> dict:
-        return {"ok": True, "missing": app.state.missing}
-
-    @app.exception_handler(HTTPException)
-    async def http_error(_: Request, exc: HTTPException) -> JSONResponse:
-        if isinstance(exc.detail, dict) and "error" in exc.detail:
-            return JSONResponse(exc.detail, status_code=exc.status_code)
-        body = {"error": {"code": "http", "message": str(exc.detail), "retry": False}}
-        return JSONResponse(body, status_code=exc.status_code)
-
-    @app.exception_handler(RequestValidationError)
-    async def bad_input(_: Request, exc: RequestValidationError) -> JSONResponse:
-        first = exc.errors()[0] if exc.errors() else {}
-        where = ".".join(str(p) for p in first.get("loc", [])[1:])
-        body = {"error": {"code": "bad_input", "message": f"{where}: {first.get('msg', 'not valid')}", "retry": False}}
-        return JSONResponse(body, status_code=422)
-
-    if STATIC.exists():
-        assets = STATIC / "assets"
-        if assets.exists():
-            app.mount("/assets", StaticFiles(directory=assets), name="assets")
-
-        @app.get("/{path:path}", include_in_schema=False)
-        def web(path: str) -> FileResponse:
-            if path.startswith(("api/", "ws/")):
-                raise HTTPException(404, "Not found")
-            target = (STATIC / path).resolve()
-            if path and target.is_file() and STATIC.resolve() in target.parents:
-                return FileResponse(target)
-            return FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-cache"})
-
-    return app
+app = FastAPI(title="CHANAKYA", version="0.2.0", lifespan=lifespan, docs_url=None, redoc_url=None)
+app.include_router(routes.router)
+app.include_router(sockets.router)
 
 
-app = create_app()
+def _error(status: int, code: str, message: str, retry: bool = False) -> JSONResponse:
+    return JSONResponse({"error": {"code": code, "message": message, "retry": retry}}, status_code=status)
+
+
+@app.exception_handler(HTTPException)
+async def http_error(_: Request, exc: HTTPException) -> JSONResponse:
+    if isinstance(exc.detail, dict) and "error" in exc.detail:
+        return JSONResponse(exc.detail, status_code=exc.status_code)
+    return _error(exc.status_code, "http", str(exc.detail))
+
+
+@app.exception_handler(RequestValidationError)
+async def bad_input(_: Request, exc: RequestValidationError) -> JSONResponse:
+    first = exc.errors()[0] if exc.errors() else {}
+    return _error(422, "bad_input", f"{'.'.join(str(p) for p in first.get('loc', [])[1:])}: {first.get('msg', 'not valid')}")
+
+
+@app.exception_handler(Leak)
+async def leak(_: Request, __: Leak) -> JSONResponse:
+    return _error(500, "stopped", "The witness is thinking. Your question is saved.", True)
+
+
+if (STATIC / "assets").exists():
+    app.mount("/assets", StaticFiles(directory=STATIC / "assets"), name="assets")
+
+
+@app.get("/{path:path}", include_in_schema=False)
+def web(path: str) -> FileResponse:
+    if path.startswith(("api/", "ws/")):
+        raise HTTPException(404, "Not found")
+    target = (STATIC / path).resolve()
+    if path and target.is_file() and STATIC.resolve() in target.parents:
+        return FileResponse(target, headers={"Cache-Control": "public, max-age=86400"})
+    if not (STATIC / "index.html").exists():
+        raise HTTPException(503, "The pages are not built yet. Run: npm run build, in the frontend folder.")
+    return FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-cache"})

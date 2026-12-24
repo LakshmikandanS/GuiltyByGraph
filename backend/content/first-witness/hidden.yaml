@@ -1,0 +1,59 @@
+sides:
+  a:
+    lines:
+      vague: I have told the court what I know.
+      unknown: I do not remember that.
+      why: I have said what happened. What are you asking me?
+    spoken:
+      1: {say: "I am at the site every working day from eight.", words: ['\bsupervis', '\bjob\b|\bwork\b', '\b8\b|\bhours\b']}
+      2: {say: "I receive all material that comes in.", words: ['\bmaterial', '\breceiv', '\bcement\b|\bbags?\b', 'n600|n200']}
+      3: {say: "That signature is not mine.", words: ['\bsign', '\bslip\b|\bchallan\b']}
+    background:
+      - {say: "I have worked for Murugan for four years.", words: ['\bmurugan\b|\bowner\b|\bboss\b|\bemployer\b', '\bhow long\b.*\b(work|job)']}
+      - {say: "I did not count every bag again. Two hundred, I was told.", words: ['\bhow many\b', '\bcount']}
+    clues:
+      - id: signature
+        level: easy
+        name: The signature he denied
+        clue: He receives all material himself, and the slip is signed “Selvam”.
+        guarded: I was at the site. I did not sign that slip.
+        strikes: {para: 3, struck: is not mine}
+        damaging: {headline: I signed it., strong: [signed it], rest: Later the owner told me not to accept that.}
+        harmless: {headline: The driver is also called Selvam., strong: [also called Selvam], rest: He signed for what he unloaded. I was at the other gate.}
+        law: A court may compare a disputed signature with an admitted one, by itself or with the help of an expert.
+        keys:
+          - id: on_site
+            test: Fixes that he was on site and receiving material that day.
+            counts: That he was at the site on 18 November, or that he receives everything that comes in.
+            not_counts: Asks only what his job is.
+            asked: it fixed that he was at the site
+            lacks: whose signature is on the slip
+            words: ['\bpresent\b|\b(on|at) (the |your |that |this )?(site|spot|work|duty)\b', '\b8 ?a\.?m|\bevery (working )?day\b|\babsent\b|\bon leave\b|\bwhere (were|was|are) you\b', '(receiv|\btook\b|\btake\b|collect|unload|\baccept|in ?charge|handl|\bcheck).*(material|\bbags?\b|cement|deliver|goods|\bload\b|everything)', '(material|\bbags?\b|cement|deliver|goods).*(receiv|collect|unload|\baccept)', '\bwho (else )?(receiv|took|takes?|collect|accept|unload)', '\byou (were|was) there\b|\bthere (on|that) (d18nov|day)\b']
+            unless: ['\bsign']
+            like: ["You were at the site on 18 November 2024, weren’t you?", "You receive all the material yourself, don’t you?", "Who received the cement that day?"]
+          - id: his_hand
+            test: Puts that the signature on the slip is his.
+            counts: That he signed it, that the name or handwriting is his, or who else could have signed as Selvam.
+            not_counts: Asks only what the slip says.
+            asked: it asked about the signature
+            lacks: that he was at the site to receive the cement
+            words: ['\bsign(ed|ature|s)?\b', '\bhandwriting\b', '\b(your|the) name\b', '\b(another|other) selvam\b', '\bforge']
+            docs: {D1: ['\b(yours?|you|who|written|wrote)\b']}
+            like: ["That signature on the slip is yours, isn’t it?", "You signed the delivery slip, didn’t you?"]
+        questions:
+          - You were at the site on 18 November 2024, weren’t you?
+          - That signature on the slip is yours, isn’t it?
+    links: {}
+    starters:
+      - You were at the site on 18 November 2024, weren’t you?
+      - You receive all the material that comes in, correct?
+      - Who received the cement that day?
+    help:
+      clue: {text: "Look at the slip again. It is signed with a name.", document: D1}
+      half: {text: "Finish this question in your own words.", half: "The signature on this slip is "}
+nothing:
+  a:
+    - Tell me everything you are hiding.
+    - What is your favourite film?
+    - Are you telling the truth?
+    - What did you eat that day?

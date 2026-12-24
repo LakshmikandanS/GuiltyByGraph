@@ -1,0 +1,28 @@
+id: meena-books
+title: The shop’s daybook
+status: "Draft. A law professor has not approved it yet."
+open: true
+modes: [daily]
+headline: [Meena keeps, the books., One entry, sits in the, wrong place.]
+story:
+  - Ram, who owns a hardware shop, says he lent her ₹4,00,000 on Friday, 10 March 2023.
+  - Sita says the loan was much smaller. Ram relies on his shop’s books. Meena writes them up, every Tuesday.
+issues:
+  - Do the shop’s books prove a loan of ₹4,00,000 on 10 March 2023?
+words:
+  - {word: daybook, meaning: "The book in which a shop writes each day’s dealings, in order."}
+  - {word: cash book, meaning: "The book that shows money coming in and going out, and what is left."}
+documents:
+  - {id: D1, title: "Page 41 of the daybook", short: the daybook, picture: daybook, lines: ["Three entries dated 14 March.", "Below them, the last line: 10 March, Loan to Sita, 4,00,000."]}
+  - {id: D2, title: "Cash book, week of 14 March", short: the cash book, lines: ["Opening cash ₹38,200. Closing cash ₹41,970.", "No large sum goes out."]}
+  - {id: D3, title: Page numbers of the daybook, short: the page numbers, lines: ["Page 39 is followed by page 41.", "A thin strip of paper is left in the binding."]}
+sides:
+  a:
+    acts_for: Sita
+    documents: [D1, D2, D3]
+    witness: {id: meena, name: Meena, age: 45, role: keeps the shop’s accounts part time, portrait: meena}
+    affidavit:
+      - I keep the accounts of the shop. I attend every Tuesday to write up the books.
+      - The daybook has an entry dated 10 March 2023 for a loan of ₹4,00,000 to the defendant. It was made in the ordinary course.
+      - The cash book for that week is complete and correct.
+      - No page of the daybook has been changed or removed.

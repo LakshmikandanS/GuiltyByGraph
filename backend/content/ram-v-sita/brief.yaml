@@ -1,0 +1,61 @@
+id: ram-v-sita
+title: Ram v. Sita
+status: "Draft. A law professor has not approved it yet."
+open: true            # the hidden file of this case is shown to everyone
+modes: [quick]
+story:
+  - Ram, 52, owns a hardware shop. Sita, 38, runs a small tailoring unit two streets away. They have known each other for eleven years.
+  - Ram says that on Friday, 10 March 2023, at about 11 in the morning, he lent Sita ₹4,00,000 in cash at her house, and that she signed a promissory note for it. He sues for the money with interest.
+  - Sita says she borrowed only ₹1,50,000, in February 2023, signed a printed form with blanks in it, and paid everything back by bank transfer on 5 September 2023. Ram told her the form was lost.
+  - The suit was filed on 12 August 2025.
+issues:
+  - Did Ram lend Sita ₹4,00,000 on 10 March 2023?
+  - Was the note complete, and for that sum, when she signed it?
+  - Was the transfer of 5 September 2023 a repayment of this loan?
+words:
+  - {word: promissory note, meaning: "A signed paper in which one person promises to pay another a fixed sum."}
+  - {word: affidavit, meaning: "A written statement a person swears is true."}
+  - {word: demand notice, meaning: "A letter, usually from an advocate, that asks for money before going to court."}
+  - {word: revenue stamp, meaning: "A small stamp stuck on a receipt or note. The signature goes across it."}
+  - {word: daybook, meaning: "The book in which a shop writes each day’s dealings, in order."}
+  - {word: plaintiff, meaning: "The person who brings the suit."}
+  - {word: defendant, meaning: "The person the suit is against."}
+documents:
+  - {id: D1, title: Promissory note, short: the promissory note, picture: note, lines: ["Printed form. ₹4,00,000 and 10 March 2023 are written in black ink.", "Sita’s signature, across the stamp, is in blue ink.", "Beside it, in blue ink: “Received in cash.”", "Kumar has signed below as witness."]}
+  - {id: D2, title: "Demand notice, 2 June 2025", short: the demand notice, lines: ["From Ram’s advocate, “on instructions”.", "Says the money was given “in two instalments”."]}
+  - {id: D3, title: Sita’s bank statement, short: the bank statement, lines: ["5 September 2023: ₹1,50,000 sent to Ram’s account.", "No description is entered."]}
+  - {id: D4, title: Page of Ram’s daybook, short: the daybook, picture: daybook, lines: ["Three entries dated 14 March.", "Below them, the last line: 10 March, Loan to Sita, 4,00,000."]}
+  - {id: D5, title: "Shop attendance book, March 2023", short: the attendance book, lines: ["Friday 10 March: Kumar in 9.30, out 1.10.", "Monday 13 March: Kumar in 9.30, out 1.05."]}
+  - {id: D6, title: "Message from Ram’s phone, 6 September 2023", short: his message, lines: ["“Note is in my drawer. Will see about it.”"]}
+  - {id: D7, title: "Bill, Star Sewing Machines, 14 March 2023", short: the bill for the machines, lines: ["Three machines, ₹3,60,000, paid in cash.", "Sold to: Sita Tailoring."]}
+  - {id: D8, title: "Message from Sita’s phone, 7 September 2023", short: her message, lines: ["“Sent 1.5. Rest after Diwali.”"]}
+  - {id: D9, title: "Gas delivery slip, 10 March 2023", short: the gas slip, lines: ["Delivered to Sita’s house at 10.50 a.m.", "Signed: “Sita”."]}
+  - {id: D10, title: "Loan application to a bank, January 2024", short: the loan application, lines: ["Signed by Sita.", "Existing loans: “private loan, ₹2,50,000 unpaid”."]}
+  - {id: D11, title: "Reply to the demand notice, 20 June 2025", short: the reply notice, lines: ["From Sita’s advocate, “on instructions”.", "Speaks of “the loan of March 2023”."]}
+  - {id: D12, title: "Stationery shop bill, 9 March 2023", short: the stationery bill, lines: ["One promissory note form, two revenue stamps.", "Customer: Sita."]}
+sides:
+  a:
+    acts_for: Sita
+    documents: [D1, D2, D3, D4, D5, D6]
+    witness: {id: ram, name: Ram, age: 52, role: owns a hardware shop, portrait: ram}
+    affidavit:
+      - I own a hardware shop and have known the defendant for eleven years.
+      - In early March 2023 she asked me for ₹4,00,000 to buy sewing machines.
+      - On the morning of 10 March 2023 I withdrew the money from my savings account.
+      - At about 11 a.m. I went to her house and gave her the full ₹4,00,000 in cash in a single payment.
+      - The promissory note was filled in and signed by her in my presence. My employee Kumar was there and signed as witness.
+      - The loan was entered in my shop daybook the same day.
+      - The defendant has not repaid any part of this loan.
+      - When she asked for the note in September 2023 I could not find it. I found it later among my tax papers.
+  b:
+    acts_for: Ram
+    documents: [D1, D7, D8, D9, D10, D11, D12]
+    witness: {id: sita, name: Sita, age: 38, role: runs a small tailoring unit, portrait: sita}
+    affidavit:
+      - I run a small tailoring unit with one helper.
+      - In February 2023 I borrowed ₹1,50,000 from the plaintiff. I never asked him for four lakhs.
+      - I signed a printed form as security. He brought it with him and I had not seen it before. No money was given that day.
+      - On 5 September 2023 I repaid the whole loan by bank transfer.
+      - I used the money to repair my shop after the rain. I did not buy any machines that year.
+      - On 10 March 2023 I was at my sister’s house in another town.
+      - After September 2023 I owed the plaintiff nothing.

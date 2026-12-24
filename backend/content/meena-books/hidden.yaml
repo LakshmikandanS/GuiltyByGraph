@@ -1,0 +1,118 @@
+sides:
+  a:
+    lines:
+      vague: I have told the court what is in the books.
+      unknown: I cannot speak about that.
+      why: The books say what they say. What are you asking me?
+    spoken:
+      1: {say: "I attend every Tuesday and write up the books.", words: ['\bhow often\b|\bevery week\b|\bweekly\b', '\b(job|work|attend|come)\b', '\btuesday']}
+      2: {say: "There is an entry for a loan of four lakhs, dated 10 March.", words: ['\bentry\b', '\bloan\b', 'daybook', 'd10mar', 'n400000']}
+      3: {say: "The cash book for that week is complete.", words: ['\bcash\b', '\bbalance\b']}
+      4: {say: "No page has been changed.", words: ['\bpages?\b', '\bchanged?\b|\balter']}
+    background:
+      - {say: "I keep books for several small shops.", words: ['\bother (shops?|clients?|work)\b', '\bhow long\b']}
+      - {say: "I have never met Sita.", words: ['\bsita\b.*\b(know|met|meet|seen)|\b(know|met|meet|seen)\b.*\bsita\b']}
+      - {say: "The handwriting is mine.", words: ['\bhandwriting\b|\byour writing\b']}
+      - {say: "Mr Ram pays me monthly.", words: ['\b(paid|pay|salary|fees?)\b.*\b(you|ram|month)']}
+    clues:
+      - id: entry
+        level: medium
+        name: The entry made on Tuesday
+        clue: The loan is dated 10 March, but it stands below entries of 14 March. She comes only on Tuesdays.
+        guarded: The entry is dated 10 March.
+        strikes: {para: 2, struck: It was made in the ordinary course.}
+        damaging: {headline: I wrote it on the Tuesday., strong: [on the Tuesday], rest: Mr Ram told me the date and the amount.}
+        harmless: {headline: I copied it from his slip of 10 March., strong: [his slip of 10 March], rest: "I write up the whole week on Tuesday, slip by slip. That slip was the last."}
+        law: Entries in account books are relevant only if regularly kept, and alone they do not make anyone liable (section 28 of the Bharatiya Sakshya Adhiniyam).
+        keys:
+          - id: place
+            test: Points out that the entry stands below entries of 14 March, or that she was not there on 10 March.
+            counts: The position on the page, the last line, 14 March above it, or that 10 March was not a Tuesday.
+            not_counts: Asks only whether the loan is in the book.
+            asked: it asked about the place of the entry
+            lacks: when she wrote it, and on whose word
+            words: ['d14mar', '\b(below|beneath|under|after|above)\b.*\b(entr|14|line)', '\blast (line|entry)|\bbottom\b|\bend of the page', 'sequence|chronolog|\b(out of|in|wrong) (order|place|position)\b', '\bfriday\b', '\btuesdays?\b.*(d10mar|\bnot\b|\bonly\b)', '(d10mar|\bnot\b).*\btuesday', '\b(present|there|attend\w*|at the shop|come|came)\b.*d10mar|d10mar.*\b(present|there|attend\w*|at the shop|come|came)\b']
+            like: ["The entry of 10 March stands below three entries of 14 March, does it not?", "10 March 2023 was a Friday, and you attend only on Tuesdays, correct?"]
+          - id: when_written
+            test: Asks when she really wrote it, or who gave her the details.
+            counts: The day of writing, who told her the date or the amount, that it was added later.
+            not_counts: Asks only whether the handwriting is hers.
+            asked: it asked when, or on whose word, she wrote the entry
+            lacks: its place on the page
+            words: ['\b(when|which day|what day|what date)\b.*\b(writ\w*|wrote|made|make|enter\w*|entry|record\w*)', '\bwho\b.*\b(told|tell|gave|give|asked|instruct\w*|inform\w*|dictat\w*|said|suppl\w*|provid\w*)', '\bram\b.*\b(told|tell|gave|asked|ask|instruct\w*|inform\w*|dictat\w*|provid\w*)', '\b(told|asked|instructed|informed) (by|you)\b', '\bpersonal(ly)? (know|see|saw|aware)|own knowledge', '\b(added|insert(ed)?|back ?dated|written|made|entered|wrote)\b.*\b(later|afterwards|tuesday|d14mar)']
+            unless: ['\bpages?\b.*\b(again|torn|missing|40|rewr)']
+            docs: {D1: ['\b(when|who|later|added|told)\b']}
+            like: ["You wrote that entry on Tuesday the 14th, didn’t you?", "Who told you the date and the amount?"]
+        questions:
+          - The entry of 10 March stands below three entries of 14 March, does it not?
+          - Who told you the date and the amount?
+      - id: cash
+        level: medium
+        name: Four lakhs the cash book never saw
+        clue: Four lakhs is said to have left the shop, but the cash book shows no large sum going out.
+        guarded: The cash book is complete.
+        strikes: {para: 3, struck: complete and correct}
+        damaging: {headline: The four lakhs is not in the cash book., strong: [not in the cash book], rest: I was told to leave it out.}
+        harmless: {headline: It was his own money., strong: [his own money], rest: "It never went through the shop’s cash box, so it is not in the cash book."}
+        law: Books that leave out a large sum are not regularly kept, and lose most of their weight.
+        keys:
+          - id: balance
+            test: Puts what the cash book shows for that week.
+            counts: Opening and closing cash, that no large sum goes out, or that the shop held only about forty thousand.
+            not_counts: Asks only whether there is a cash book.
+            asked: it asked what the cash book shows
+            lacks: that the loan of four lakhs should be in it
+            words: ['cash ?book', '\b(opening|closing) (cash|balance)\b', 'n38200|n41970', '\bcash box\b', '\bbalance\b']
+            docs: {D2: ['.']}
+            like: ["The cash book for that week shows no large sum going out, correct?", "Closing cash that week was ₹41,970, was it not?"]
+          - id: missing
+            test: Puts that the four lakhs is missing from the cash book, or asks why it is not there.
+            counts: That the loan was not entered there, that she left it out, or who told her to.
+            not_counts: Asks only about the daybook entry.
+            asked: it asked about the loan and the shop’s cash
+            lacks: what the cash book itself shows
+            words: ['(n400000|\bloan\b|\bsum\b|\bmoney\b).*\b(not|never|no|missing|nowhere|isnt|absent|left out|omitted)\b.*\b(cash|book|box|there|shown?|entered)', '\b(not|never|no|missing|nowhere|isnt|left out|omit\w*)\b.*(n400000|\bloan\b).*\bcash ?(book|box)', '\bcash ?(book|box)\b.*\b(not|never|no|missing|nowhere|omit\w*|leave out|left out|without)\b.*(n400000|\bloan\b|\blent\b)', '\bcash ?(book|box)\b.*(n400000|\bloan\b)', '(n400000|\bloan\b).*\bcash ?(book|box)', '\bleft\b.*\bout of (it|this|the cash)', '\bleft (it|this|that) out\b|\bleave (it|this|that) out\b']
+            docs: {D2: ['n400000|\bloan\b|\bwhere\b']}
+            like: ["The loan of four lakhs is not in the cash book, is it?", "You left the four lakhs out of the cash book, didn’t you?"]
+        questions:
+          - The cash book for that week shows no large sum going out, correct?
+          - You left the loan of four lakhs out of it, didn’t you?
+      - id: page
+        level: medium
+        name: The page that is not there
+        clue: Page 39 is followed by page 41, and a strip of paper is left in the binding.
+        guarded: The daybook is as I wrote it.
+        strikes: {para: 4, struck: changed or removed}
+        damaging: {headline: I wrote that page again., strong: [wrote that page again], rest: Mr Ram tore out the first one.}
+        harmless: {headline: Tea fell on page 40., strong: [Tea fell], rest: "It had only paint bills on it. I copied them on to the next page and signed there."}
+        law: A changed account book is weak evidence unless the change is explained.
+        keys:
+          - id: number
+            test: Points out that page 40 is missing.
+            counts: The missing number, the strip in the binding, or that a page is gone.
+            not_counts: Asks only how many pages there are.
+            asked: it asked about the page numbers
+            lacks: what happened to page 40
+            words: ['\bpage (40|39)\b|\b(40|forty|fortieth)\b', '\b(missing|torn|removed|gone|strip|binding)\b', '\bpage numbers?\b', '\b39\b']
+            docs: {D3: ['.']}
+            like: ["Page 39 is followed by page 41, is it not?", "Page 40 of the daybook is missing, correct?"]
+          - id: torn
+            test: Asks what happened to the page, or puts that it was removed or written again.
+            counts: That it was torn out, that she wrote it again, who removed it, or why.
+            not_counts: Asks only whether the numbers run in order.
+            asked: it asked whether a page was removed
+            lacks: the missing number
+            words: ['\bwhat happened\b.*\b(page|40|it)', '\b(who|why)\b.*\b(torn?|tore|removed?|took|taken|cut)\b', '\b(tear|torn?|tore|ripped?|cut)\b.*\b(out|page)\b', '\b(rewr\w*|wr\w+ .*again|copied|replaced)\b', '\b(you|ram)\b.*\b(removed|tore|torn|destroyed|threw)\b', '\bwhere is\b.*\bpage\b']
+            docs: {D3: ['\b(who|why|what happened|removed|tore|torn|where)\b']}
+            like: ["What happened to page 40?", "That page was torn out and written again, wasn’t it?"]
+        questions:
+          - Page 39 is followed by page 41, is it not?
+          - Page 40 was torn out and written again, wasn’t it?
+    links: {one_of: [[entry, cash, page]]}
+nothing:
+  a:
+    - Tell me everything you are hiding.
+    - Are you an honest accountant?
+    - What is your favourite colour?
+    - Do you like your job?
+    - Is the book correct?

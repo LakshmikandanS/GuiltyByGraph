@@ -1,0 +1,24 @@
+id: first-witness
+title: Kaveri Hardware v. Murugan
+status: "Draft. A law professor has not approved it yet."
+open: true
+modes: [first]
+story:
+  - Kaveri Hardware says it delivered 600 bags of cement; the buyer says 200.
+  - His supervisor, Selvam, has sworn the statement below. The slip is signed “Selvam”.
+issues:
+  - Were 600 bags delivered on 18 November 2024?
+words:
+  - {word: sworn, meaning: "Promised to be true, in a written statement for the court."}
+  - {word: delivery slip, meaning: "The paper signed when goods arrive. Lawyers often call it a challan."}
+documents:
+  - {id: D1, title: "Delivery slip, 18 November 2024", short: the delivery slip, lines: ["“600 bags received”", "Signed: “Selvam”"]}
+sides:
+  a:
+    acts_for: Kaveri Hardware
+    documents: [D1]
+    witness: {id: selvam, name: Selvam, age: 41, role: supervises the building site, portrait: selvam}
+    affidavit:
+      - I supervise the site and I am there every working day from 8 a.m.
+      - I receive all material that comes in.
+      - The signature on the delivery slip is not mine.

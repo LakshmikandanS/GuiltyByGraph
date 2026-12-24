@@ -1,301 +1,340 @@
-/**
- * The API contract between the web app and the server.
- * Field names are the same in Python and TypeScript. All paths start with /api/v1.
- * Nothing here may carry a hidden detail that has not been opened or revealed.
- */
+// The contract between the server and the screens. The server builds exactly these shapes in chanakya/play/views.py.
+// Nothing here ever says how many details are left, or that a question was close, while a run is still open.
 
-export type Side = "plaintiff" | "defendant";
-export type Mode = "tutorial" | "daily" | "solo" | "quick" | "full" | "live";
-export type Tone = "calm" | "guarded" | "uneasy" | "cracked" | "annoyed";
-export type Outcome =
-  | "notice" | "which_one" | "need_document" | "opened" | "cleared" | "guarded"
-  | "repeat" | "denied" | "affidavit" | "background" | "unknown";
+export type Mood = "calm" | "guarded" | "uneasy" | "cracked" | "annoyed";
+export type Mode = "first" | "daily" | "quick";
 
 export interface ApiError { error: { code: string; message: string; retry: boolean } }
 
-// ---- people ---------------------------------------------------------------------------------
+export interface Me { id: string; name: string; practiceDays: number; playedToday: boolean; firstDone: boolean }
+/** POST /api/players */
+export interface NewPlayer { token: string; me: Me }
 
-export interface Player {
-  id: string; name: string; portrait: string; college: string | null;
-  is_professor: boolean; is_sample: boolean;
-}
-/** POST /players {name, portrait, college?, is_professor?} */
-export interface NewPlayer { player: Player; token: string }
-
-// ---- cases, as a student may see them ----------------------------------------------------------
-
-export interface PublicDocument {
-  id: string; title: string; kind: string; date: string | null; caption: string;
-  lines: { label: string; text: string; ink: "black" | "blue" | "red" | "faded"; style: "print" | "hand" | "signature" | "stamp" | "strike" }[];
-}
-export interface PublicWitness {
-  id: string; name: string; side: Side; role: string; age: number; portrait: string; manner: string; intro: string;
-  affidavit: { id: string; text: string }[];
-  can_question: boolean;
-}
-export interface PublicCase {
-  id: string; title: string; tagline: string; format: "full" | "short" | "daily"; area: string;
-  difficulty: 1 | 2 | 3; regime: "BSA2023" | "IEA1872"; law_note: string; filed_on: string;
-  review: "draft" | "approved"; reading_seconds: number;
-  your_side: Side | null;
-  parties: Record<Side, { name: string; role: string; wants: string }>;
-  story: string[]; claim: string; defence: string;
-  issues: { id: string; text: string }[];
-  timeline: { date: string; text: string }[];
-  documents: PublicDocument[];
-  witnesses: PublicWitness[];
-}
-/** GET /cases */
-export interface CaseCard {
-  id: string; title: string; tagline: string; format: "full" | "short"; area: string; difficulty: 1 | 2 | 3;
-  minutes: number; review: "draft" | "approved"; versions: number; best_score: number | null; plays: number;
-  playable_sides: Side[]; people: { name: string; portrait: string }[];
+export interface Doc {
+  id: string;
+  title: string;
+  /** How a person would say it: "the promissory note" */
+  short: string;
+  /** What can be seen on it. */
+  lines: string[];
+  /** A drawing the screens know. Others are shown as plain text on a sheet. */
+  picture?: "note" | "daybook" | null;
 }
 
-// ---- asking questions ------------------------------------------------------------------------------
+export interface WitnessInfo { id: string; name: string; age: number; role: string; portrait: string }
 
-export interface Notice {
-  id: string; title: string; text: string;
-  law: string | null; // "BSA section 155", or null for practice advice
+export interface Brief {
+  caseId: string;
+  title: string;
+  /** "You act for Sita." */
+  youActFor: string;
+  /** Short paragraphs. */
+  story: string[];
+  issues: string[];
+  witness: WitnessInfo;
+  affidavit: { n: number; text: string }[];
+  documents: Doc[];
+  /** Court words that open a plain meaning on a tap. */
+  words: { word: string; meaning: string }[];
+  sample: boolean;
+  notice: string;
 }
-export interface Exchange {
-  id: string; seq: number; witness_id: string; document_id: string | null;
-  text: string; reply: string; tone: Tone; outcome: Outcome;
-  notice: Notice | null;
-  opened: { clue_id: string; title: string; points: number; kind: "hidden" | "contradiction" } | null;
-  cleared: { clue_id: string; title: string } | null;
-  points: number; // change of score caused by this question
-  score: number; // score after this question
-}
-/** POST /runs {mode, case_id?, side?, pace?}; GET /runs/{id}; POST /runs/{id}/ready; POST /runs/{id}/finish */
-export interface RunView {
-  id: string; mode: Mode; status: "reading" | "questioning" | "finished"; side: Side; case: PublicCase;
-  exchanges: Exchange[]; score: number; found: number; questions_used: number; budget: number | null;
-  reading_ends_at: number | null; questions_end_at: number | null; server_time: number; // seconds since 1970
-}
-/** POST /runs/{id}/questions {witness_id, text, document_id?, client_key} */
-export interface AskReply { exchange: Exchange; run: Pick<RunView, "score" | "found" | "questions_used" | "budget" | "status" | "server_time"> }
 
-// ---- after play --------------------------------------------------------------------------------------
+export type TurnKind =
+  | "answer"        // an ordinary reply, including guarded answers. Never says that a question was close
+  | "opened"        // the admission
+  | "explained"     // the clue was innocent this time
+  | "contradiction" // the witness cannot explain two statements that conflict
+  | "put"           // your side's case was put and denied
+  | "which"         // several topics in one question
+  | "need_document" // "I would need to see that document."
+  | "court"         // the court stops an insulting question
+  ;
 
-export interface DetailResult {
-  clue_id: string; witness_id: string; witness_name: string; title: string; kind: "hidden" | "contradiction";
-  points: number; truth: "damaging" | "harmless";
-  status: "opened" | "missed" | "cleared" | "untouched"; // untouched: harmless this time and never asked
-  said: string; // the admission, or the innocent explanation
-  other_truth: string | null; // what the same clue means in another session
-  where: string; // where the brief hinted at it
-  keys_met: number; keys_total: number;
-  opened_by: string | null; closest: string | null; // question ids
-  note: string; // what it proves and does not prove
+export interface Opened {
+  name: string;
+  /** Only in a duel. */
+  points?: number;
+  /** The sworn paragraph that breaks, with the exact words to strike. Absent for an innocent explanation. */
+  sworn?: { n: number; text: string; struck: string } | null;
+  /** The sentence to set large, and the words in it that carry the weight. */
+  headline: string;
+  strong: string[];
+  rest: string;
 }
-export interface QuestionReview {
-  question_id: string; seq: number; witness_name: string; text: string; reply: string; outcome: Outcome;
-  verdict: "strong" | "fine" | "weak";
-  marks: { id: string; label: string; ok: boolean | null; why: string }[];
-}
-export interface TechniqueRate { id: string; label: string; good: number; total: number; tip: string }
-export interface ShareCard {
-  title: string; line: string; score: number; seconds: number;
-  cells: ("opened" | "key" | "cleared" | "nothing" | "notice")[]; // one per question. Reveals no answer
-}
-export interface Reward {
-  xp: { reason: string; amount: number }[]; xp_total: number;
-  rank: { title: string; level: number; xp: number; xp_floor: number; xp_next: number; levelled_up: boolean };
-  streak: { before: number; after: number; first_today: boolean };
-  badges: Badge[]; law_cards: LawCard[];
-  quests: Quest[]; // quests this activity moved
-  rating: { before: number; after: number } | null;
-}
-/** GET /runs/{id}/report */
-export interface Report {
-  run_id: string; mode: Mode; case_id: string; case_title: string; side: Side;
-  score: number; found: number; total: number; contradictions_found: number; contradictions_total: number;
-  details: DetailResult[];
-  puts: { id: string; text: string; done: boolean }[];
-  technique: TechniqueRate[]; // empty when fewer than 4 questions were asked
-  notices: Notice[];
-  advice: { text: string; question_id: string | null }[]; // at most 3
-  questions: QuestionReview[];
-  rewrite: string[]; // up to 2 question ids worth rewriting
-  minutes: number; share: ShareCard; reward: Reward | null;
-}
-/** POST /questions/{id}/rewrite {text} */
-export interface RewriteResult { before: QuestionReview; after: QuestionReview; better: boolean; comment: string }
 
-// ---- progress ----------------------------------------------------------------------------------------------
-
-export interface Badge { id: string; name: string; how: string; icon: string; earned_at: number | null; progress: number; goal: number }
-export interface LawCard { id: string; title: string; section: string; text: string; tip: string; verified: boolean; owned: boolean }
-export interface Quest { id: string; title: string; progress: number; goal: number; xp: number; done: boolean }
-export interface LeagueRow { place: number; player: Player; xp: number; is_you: boolean }
-export interface StreakView {
-  days: number; best: number; adjournments: number; today_done: boolean; pace: 3 | 5 | 7; on_vacation: boolean;
-  week: { date: string; label: string; state: "done" | "missed" | "adjourned" | "today" | "ahead" }[];
+export interface Turn {
+  n: number;
+  question: string;
+  documentId?: string | null;
+  /** The exact words of the reply. */
+  reply: string;
+  kind: TurnKind;
+  mood: Mood;
+  opened?: Opened | null;
+  points: number;
+  at: number;
 }
-/** GET /home */
+
+/** Shown after 3 questions without an admission ("clue"), and after 5 ("half"). Only in the first witness. */
+export interface Help { kind: "clue" | "half"; text: string; documentId?: string | null; half?: string | null }
+
+export interface RunResult {
+  opened: boolean;
+  openedAt: number | null;
+  /** One mark for each question asked. "half" met one key. Only sent when the run is over. */
+  marks: ("plain" | "half" | "open")[];
+  name: string;
+  headline: string;
+  strong: string[];
+  rest: string;
+  /** The harmless truth this clue has at other times. */
+  otherTime: string;
+  /** The closest question, when it stayed closed. */
+  closest: { n: number; question: string; lacked: string } | null;
+  helpUsed: string[];
+  card: ResultCard;
+}
+
+/** A fixed list of fields. Nothing about the case or the clue can get onto the card. */
+export interface ResultCard {
+  title: string;       // "Daily Witness"
+  date: string;        // "14 March"
+  line: string;        // "Opened in 4 of 6 questions"
+  marks: ("plain" | "half" | "open")[];
+  challenge: string;   // "Can you do it in fewer?"
+  notice: string;
+  text: string;        // the same card as plain text for a chat
+}
+
+/** GET /api/runs/:id. mode first or daily */
+export interface Run {
+  id: string;
+  mode: Mode;
+  status: "open" | "done";
+  brief: Brief;
+  mood: Mood;
+  turns: Turn[];
+  questionsUsed: number;
+  questionsMax: number;
+  /** Tap-to-ask questions, first witness only. */
+  starters: string[];
+  help: Help | null;
+  result: RunResult | null;
+  /** Set when a question is saved but the answer has not come yet. */
+  waiting: boolean;
+}
+
+/** POST /api/runs/:id/ask and POST /api/duels/:code/ask. key: made once by the browser for each question. Sending it again is safe. */
+export interface AskBody { key: string; text: string; documentId?: string | null }
+export interface AskResult<View> {
+  /** null when the text was not taken as a question; then `refused` says why in one sentence. */
+  turn: Turn | null;
+  refused: string | null;
+  view: View;
+}
+
+/** GET /api/home */
 export interface Home {
-  player: Player;
-  rank: { title: string; level: number; xp: number; xp_floor: number; xp_next: number };
-  rating: number | null;
-  streak: StreakView;
-  daily: DailyCard;
-  quests: Quest[];
-  league: { name: string; place: number; size: number; ends_at: number; sample: boolean; rows: LeagueRow[] };
-  next_lesson: { id: string; unit: string; title: string } | null;
-  cases: CaseCard[];
-}
-/** GET /daily */
-export interface DailyCard {
-  date: string; number: number; case_id: string; headline: string;
-  witness: { name: string; portrait: string; role: string };
-  done: boolean; run_id: string | null; share: ShareCard | null; players_today: number;
-}
-/** GET /profile */
-export interface Profile {
-  player: Player; home: Pick<Home, "rank" | "rating" | "streak">;
-  totals: { details: number; contradictions: number; questions: number; cases: number; duels: number; wins: number };
-  skills: { id: string; label: string; value: number; sample: number }[]; // 0 to 100, with the number of questions behind it
-  badges: Badge[]; law_cards: LawCard[];
-  history: { id: string; kind: string; title: string; score: number; result: "win" | "loss" | "draw" | "none"; at: number }[];
+  me: Me;
+  date: string; // "Thursday, 24 December"
+  daily: {
+    runId: string | null;
+    headline: string[]; // lines
+    witness: WitnessInfo;
+    minutes: number;
+    done: boolean;
+    card: ResultCard | null;
+  } | null;
+  /** Duels that wait for something. */
+  matters: { code: string; title: string; state: string; action: string }[];
+  /** Finished duels, newest first, at most 5. */
+  past: { code: string; title: string; line: string }[];
+  dayNumber: number;
 }
 
-// ---- Skill Path ------------------------------------------------------------------------------------------------
+export type DuelKind = "live" | "challenge" | "practice" | "prepared";
+export type DuelPhase =
+  | "lobby"        // waiting for the other player
+  | "reading"      // 4 minutes with the brief, or until both are ready
+  | "starting"     // both see the same countdown to `phaseEndsAt`
+  | "questioning"
+  | "waiting"      // you are finished, the other is not
+  | "done"         // the reveal is open
+  | "cancelled";
 
-export interface PathView {
-  units: { id: string; title: string; skill: string; about: string;
-    lessons: { id: string; title: string; state: "done" | "open" | "locked"; stars: number }[] }[];
-}
-export type Exercise =
-  | { id: string; kind: "choose"; prompt: string; scene?: ExerciseScene; options: { id: string; text: string }[] }
-  | { id: string; kind: "order"; prompt: string; scene?: ExerciseScene; items: { id: string; text: string }[] }
-  | { id: string; kind: "match"; prompt: string; scene?: ExerciseScene; left: { id: string; text: string }[]; right: { id: string; text: string }[] }
-  | { id: string; kind: "spot"; prompt: string; scene?: ExerciseScene; lines: { id: string; text: string }[]; pick: number }
-  | { id: string; kind: "write"; prompt: string; scene?: ExerciseScene; placeholder: string };
-export interface ExerciseScene { portrait?: string; name?: string; says?: string; note?: string; document?: PublicDocument }
-/** GET /path/lessons/{id} */
-export interface Lesson { id: string; unit: string; title: string; intro: string; exercises: Exercise[] }
-/** POST /path/lessons/{id}/check {exercise_id, answer}: answer is an option id, a list of ids, a map of ids, or text */
-export interface CheckResult { correct: boolean; explain: string; answer: unknown; law_card: LawCard | null }
-/** POST /path/lessons/{id}/complete {wrong: number} */
-export interface LessonDone { stars: number; reward: Reward; next: { id: string; title: string } | null }
-
-// ---- duels --------------------------------------------------------------------------------------------------------
-
-export type DuelPhase = "waiting" | "reading" | "questioning" | "review" | "closing" | "reveal" | "cancelled";
-export type Ground = "several_topics" | "already_answered" | "insulting" | "private_talks" | "no_document";
 export interface Seat {
-  player: Player; side: Side; kind: "human" | "computer" | "ghost"; level: "gentle" | "steady" | "sharp" | null;
-  connected: boolean; ready: boolean; finished: boolean;
-  questions_used: number; found: number; score: number; rating: number | null;
+  name: string;
+  actsFor: string;
+  admissions: number;
+  connected: boolean;
+  ready: boolean;
+  finished: boolean;
+  practice: boolean;
 }
-export interface ScoreSheet {
-  details: number; puts: number; objections: number; repairs: number; closing: number; penalties: number; total: number;
-  questions: number; lines: { label: string; points: number }[];
-}
-export interface RevealStep {
-  side: Side; // whose secret it was
-  detail: DetailResult; found_by: "you" | "opponent" | null; question: string | null;
-}
-export interface DuelResult {
-  winner: "you" | "opponent" | "draw"; reason: string;
-  you: ScoreSheet; opponent: ScoreSheet; steps: RevealStep[];
-  opponent_log: Exchange[]; reward: Reward | null; report: Report;
-}
-export interface DuelView {
-  id: string; code: string; join_url: string; kind: "quick" | "full"; pace: "normal" | "demo"; ranked: boolean;
-  phase: DuelPhase; phase_ends_at: number | null; server_time: number;
-  case: PublicCase; you: Seat; opponent: Seat | null; run: RunView;
-  /** Full Duel, from the review phase: what the other side asked your witnesses. */
-  heard: Exchange[] | null;
-  review: { objections_left: number; repairs_left: number;
-    objections: { question_id: string; ground: Ground; right: boolean; points: number; why: string }[];
-    repairable: { clue_id: string; title: string; points: number; witness_id: string }[];
-    repairs: { clue_id: string; text: string; reply: string; worked: boolean; points: number }[] } | null;
-  closing: { admissions: { clue_id: string; title: string }[]; issues: { id: string; text: string }[];
-    sent: boolean; right: Record<string, boolean> | null } | null;
-  result: DuelResult | null;
-}
-/** POST /duels {kind, opponent: "friend"|"anyone"|"computer"|"ghost", case_id?, side?, level?, pace?}
- *  POST /duels/join {code}; GET /duels/{id}; GET /duels (recent and open)
- *  Socket: /ws/duels/{id}?token=... */
-export type DuelSend =
-  | { type: "ready" } | { type: "finish" } | { type: "ping" } | { type: "rematch" } | { type: "leave" }
-  | { type: "ask"; client_key: string; witness_id: string; document_id: string | null; text: string }
-  | { type: "object"; question_id: string; ground: Ground }
-  | { type: "repair"; clue_id: string; text: string }
-  | { type: "closing"; answer: Record<string, string> } // clue id to issue id
-  | { type: "reaction"; id: string };
-export type DuelReceive =
-  | { type: "state"; duel: DuelView } // sent after every change. Always replaces the old state
-  | { type: "exchange"; exchange: Exchange } // the reply to your own question
-  | { type: "opponent"; event: "joined" | "ready" | "asked" | "admission" | "finished" | "left" | "back"; seat: Seat }
-  | { type: "reaction"; from: "you" | "opponent"; id: string }
-  | { type: "rematch"; duel_id: string }
-  | { type: "error"; code: string; message: string; client_key?: string } | { type: "pong"; server_time: number };
 
-// ---- Classroom Live --------------------------------------------------------------------------------------------------
+export interface Duel {
+  code: string;
+  kind: DuelKind;
+  title: string;
+  phase: DuelPhase;
+  /** Server time in ms at the moment of sending. Screens count from this, never from the phone's clock. */
+  serverNow: number;
+  phaseEndsAt: number | null;
+  /** Challenge link: when it runs out. */
+  expiresAt: number | null;
+  you: Seat & {
+    side: "a" | "b";
+    clockMs: number;
+    clockRunning: boolean;
+    questionsUsed: number;
+    questionsMax: number;
+    score: number;
+  };
+  opponent: Seat | null;
+  brief: Brief | null; // null in the lobby
+  mood: Mood;
+  turns: Turn[];
+  /** "Ananya got an admission from your witness, Sita". `id` changes with each new line. */
+  news: { id: number; text: string } | null;
+  /** The last reaction from the other player. */
+  reaction: { id: number; text: string } | null;
+  waiting: boolean;
+  /** Seconds of protection left when the connection is lost. */
+  holdLeft: number;
+  /** For "cancelled". */
+  reason: string | null;
+  rematchCode: string | null;
+}
 
-export type LivePhase = "lobby" | "reading" | "propose" | "vote" | "answer" | "finished";
-export interface LivePlayer { id: string; name: string; portrait: string; xp: number; connected: boolean }
-export interface Proposal {
-  id: string; witness_id: string; document_id: string | null; text: string; votes: number;
-  by: string | null; // shown only after the vote
-  yours: boolean; voted: boolean; from_room: boolean; // from_room false: the computer suggested it
-}
-export interface LiveView {
-  code: string; join_url: string; role: "host" | "student"; phase: LivePhase; round: number;
-  phase_ends_at: number | null; server_time: number;
-  case: PublicCase; side: Side; witness_id: string;
-  players: LivePlayer[]; count: number;
-  proposals: Proposal[]; you: LivePlayer | null;
-  exchanges: (Exchange & { by: string })[]; score: number; found: number;
-  settings: { propose_seconds: number; vote_seconds: number; auto: boolean };
-  result: { report: Report; stars: { name: string; portrait: string; text: string; why: string }[] } | null;
-}
-/** POST /live {case_id, side?, pace?} makes a room; POST /live/join {code}; GET /live/{code}
- *  Socket: /ws/live/{code}?token=... */
-export type LiveSend =
-  | { type: "start" } | { type: "begin" } | { type: "open_vote" } | { type: "ask"; proposal_id?: string }
-  | { type: "next_round" } | { type: "witness"; witness_id: string } | { type: "finish" }
-  | { type: "settings"; propose_seconds?: number; vote_seconds?: number; auto?: boolean }
-  | { type: "hide"; proposal_id: string } | { type: "remove"; player_id: string } // host only, up to here
-  | { type: "propose"; witness_id: string; document_id: string | null; text: string }
-  | { type: "vote"; proposal_id: string } | { type: "reaction"; id: string } | { type: "ping" };
-export type LiveReceive =
-  | { type: "state"; live: LiveView } | { type: "answer"; exchange: Exchange & { by: string } }
-  | { type: "reaction"; id: string } | { type: "removed" }
-  | { type: "error"; code: string; message: string } | { type: "pong"; server_time: number };
+export const REACTIONS = ["Well asked.", "Objection!", "I did not see that coming.", "Good luck.", "Nerves of steel.", "The court is amused."];
 
-// ---- professor -----------------------------------------------------------------------------------------------------------
+export interface RevealCard {
+  n: number;
+  of: number;
+  /** Who was looking for this one. */
+  hunter: "you" | "them";
+  hunterName: string;
+  name: string;
+  witness: WitnessInfo;
+  documentId: string | null;
+  document: Doc | null;
+  truth: string;
+  strong: string[];
+  /** What the same clue is in other matches. */
+  otherTime: string;
+  opened: boolean;
+  points: number;
+  /** The question that opened it. */
+  question: { n: number; text: string } | null;
+  closest: { n: number; text: string; lacked: string } | null;
+}
 
-export interface CaseCheck { level: "error" | "warning" | "ok"; where: string; text: string }
-/** GET /professor/cases; GET /professor/cases/{id}; PUT /professor/cases/{id}; POST /professor/cases/{id}/approve */
-export interface StudioCard { id: string; title: string; format: string; review: "draft" | "approved"; errors: number; warnings: number; versions: number; updated_at: number }
-export interface StudioCase { case: Record<string, unknown>; checks: CaseCheck[]; versions: Record<Side, number>; updated_at: number }
-/** POST /professor/cases/{id}/test */
-export interface TestRun {
-  passed: number; total: number; wrong_opens: number; missed: number; ms: number;
-  rows: { witness_name: string; question: string; expected: string; got: string; ok: boolean }[];
+/** GET /api/duels/:code/reveal, and POST /api/duels/:code/reveal/next turns one more. */
+export interface Reveal {
+  code: string;
+  title: string;
+  step: "count" | "extras" | "card" | "winner";
+  you: { name: string; actsFor: string; admissions: number; points: number };
+  them: { name: string; actsFor: string; admissions: number; points: number };
+  extras: { label: string; you: number; them: number }[];
+  card: RevealCard | null;
+  /** Points on the table so far, in the order the cards turn. */
+  soFar: { you: number; them: number };
+  winner: {
+    result: "won" | "lost" | "draw";
+    headline: string;
+    detail: string | null;
+    why: string;
+    /** Clues you missed, with two approved questions each. */
+    tryNow: { clue: string; questions: string[] } | null;
+    rematch: boolean;
+  } | null;
 }
-/** POST /professor/cases/{id}/draw: one possible truth, for preview */
-export interface DrawPreview { side: Side; truths: { clue_id: string; title: string; witness_name: string; truth: "damaging" | "harmless"; points: number; said: string }[] }
-/** GET /professor/class */
-export interface ClassDashboard {
-  name: string; sample: boolean;
-  totals: { students: number; active_week: number; questions: number; details: number; average_score: number };
-  activity: { date: string; students: number; questions: number }[];
-  details: { clue_id: string; title: string; case_title: string; witness_name: string; found: number; tried: number; closest: string | null }[];
-  technique: TechniqueRate[];
-  students: { player: Player; streak: number; runs: number; average_score: number; strongest: string; weakest: string; last_seen: number }[];
+
+/** GET /api/runs/:id/report or /api/duels/:code/report */
+export interface Report {
+  title: string;
+  headline: string[]; // two lines
+  marks: ("plain" | "half" | "open")[];
+  /** Empty when fewer than 8 questions were asked. */
+  skills: { id: string; label: string; n: number; of: number; meaning: string; marks: boolean[] }[];
+  tooFew: string | null;
+  change: { title: string; n: number; question: string; why: string } | null;
+  missed: { name: string; truth: string; clue: string }[];
+  help: string[];
+  notice: string;
 }
-/** GET /professor/debrief/{case_id} */
-export interface Debrief {
-  case_title: string; sample: boolean; runs: number; headline: string;
-  talking_points: { title: string; text: string; law: string | null }[];
-  missed: { title: string; where: string; found: number; tried: number; closest_question: string | null; better_question: string }[];
-  best_questions: { text: string; reply: string; by: string }[];
-  exercise: string;
+
+/** GET /api/stage/:code. The big screen. Only what both players may see. */
+export interface Stage {
+  code: string;
+  title: string;
+  phase: DuelPhase;
+  serverNow: number;
+  phaseEndsAt: number | null;
+  joinUrl: string;
+  seats: (null | {
+    side: "a" | "b";
+    name: string;
+    actsFor: string;
+    witness: WitnessInfo;
+    mood: Mood;
+    clockMs: number;
+    clockRunning: boolean;
+    admissions: number;
+    questionsLeft: number;
+    connected: boolean;
+    finished: boolean;
+    /** Shown on the big screen because both witnesses answer in open court. */
+    last: Turn | null;
+  })[];
+  winner: string | null;
 }
-/** GET /professor/appeals; POST /questions/{id}/appeal {reason}; POST /professor/appeals/{id} {decision} */
-export interface Appeal { id: string; question: string; reply: string; witness_name: string; case_title: string; reason: string; suggested: string | null; status: "open" | "upheld" | "rejected"; at: number }
+
+/** GET /api/log/:runId/:n. What the AI was given and what the code did with it. Only after the run is over. */
+export interface AiLog {
+  question: string;
+  provider: string;
+  sent: string | null;
+  received: string | null;
+  confirmSent: string | null;
+  confirmReceived: string | null;
+  offline: { key: string; score: number; words: boolean; found: boolean }[];
+  decision: string[];
+  notSent: string[];
+}
+export interface AiLogList { runId: string; title: string; turns: { n: number; question: string; reply: string; kind: TurnKind }[] }
+
+/** GET /api/sample. The open sample case, both sides, hidden file included. */
+export interface OpenCase {
+  title: string;
+  status: string;
+  story: string[];
+  issues: string[];
+  documents: Doc[];
+  rules: string[];
+  sides: {
+    side: "a" | "b";
+    actsFor: string;
+    witness: WitnessInfo;
+    affidavit: { n: number; text: string }[];
+    background: string[];
+    clues: {
+      id: string;
+      name: string;
+      points: number;
+      clue: string;
+      guarded: string;
+      damaging: string;
+      harmless: string;
+      keys: { test: string; counts: string; notCounts: string; documentId: string | null }[];
+      questions: string[];
+      law: string;
+    }[];
+  }[];
+  notice: string;
+}
+
+/** GET /api/demo. Is the show set up? */
+export interface DemoInfo { baseUrl: string; model: string; wordModel: boolean; cases: number }

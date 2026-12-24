@@ -1,0 +1,500 @@
+# Hidden file. Only the locked parts open it (see chanakya/cases/vault.py).
+# words: patterns on the cleaned question. Amounts read n400000, dates read d10mar. See chanakya/engine/clean.py.
+sides:
+  a:
+    lines:
+      vague: I have told the court what I know.
+      unknown: I do not remember that.
+      why: I have said what happened. What are you asking me?
+    spoken:            # the same sworn paragraphs, said aloud, with the words that call for them
+      1: {say: "I own a hardware shop. I have known her for eleven years.", words: ['\b(own|run|hardware)\b.*\bshop\b', '\bhow long\b.*\bknow', '\bknown? (her|sita|the defendant)\b', 'eleven years']}
+      2: {say: "She asked me for four lakhs. She wanted sewing machines.", words: ['sewing|machines?\b', '\bask(ed)? (you )?for\b.*(money|loan|n400000)', '\bwhy\b.*\b(need|want|borrow|lend|lent)', 'purpose of the loan']}
+      3: {say: "I took it from my savings account that morning.", words: ['withdr', 'savings', '\bbank\b', '\baccount\b']}
+      4: {say: "I went to her house at about eleven and gave her the money in cash.", words: ['\b(where|when|how|what time)\b.*\b(pay|paid|gave|give|hand|money|cash|loan)', '\bcash\b', '\bher house\b', '\b11\b', 'n400000', '\b(count|notes|bag|bundle)']}
+      5: {say: "She filled it in and signed it in my presence.", words: ['\bnote\b', '\bsign', '\bform\b', '\bkumar\b', '\bwitness', 'presence']}
+      6: {say: "It is in my daybook, dated the same day.", words: ['daybook', '\bentry\b', '\bbooks?\b', '\brecord']}
+      7: {say: "She has not repaid this loan.", words: ['repa(id|y)', '\b(paid|pay|return)\b.*\bback\b', '\bowe', '\breturn(ed)?\b.*\bmoney\b', 'demand']}
+      8: {say: "I could not find it then. I found it later, with my tax papers.", words: ['\blost\b', '\bfind\b|\bfound\b', 'tax papers', '\bnote back\b|\breturn(ed)? the (note|form)']}
+    background:
+      - {say: "I have lent small sums to friends before.", words: ['\b(lend|lent)\b.*\b(other|others|anyone|friends|people|before|usually|often)', 'money.?lend']}
+      - {say: "Kumar has worked for me for six years. I pay his salary.", words: ['\bkumar\b.*\b(work|employ|salary|long|years|paid?)', '\b(employ|salary)\b.*\bkumar']}
+      - {say: "Interest was twelve per cent a year. That is on the form.", words: ['\binterest\b|\bper ?cent\b']}
+      - {say: "Meena writes up my books. She comes on Tuesdays.", words: ['\bmeena\b', '\baccountant\b', '\bwho (keeps|writes|maintains)\b.*\bbooks?']}
+      - {say: "She is a neighbour. We were on good terms.", words: ['\bfriend|\bneighbou?r|\bterms\b|\brelationship\b|\bquarrel|\bfight']}
+      - {say: "My shop opens at half past nine.", words: ['\bshop\b.*\b(open|close|time|hours)']}
+    contradiction:
+      name: One payment or two
+      strikes: {para: 4, struck: in a single payment}
+      reply: I cannot explain why the notice says two instalments.
+      strong: [cannot explain]
+      test: Sets the “two instalments” of the demand notice against the single payment he swears to.
+      counts: Says that his notice, or his advocate’s letter, speaks of two instalments or two parts.
+      not_counts: Asks about the notice in general.
+      words: ['instalment', '(notice|letter|\bd2\b).*\b(two|2|twice|both|parts?)\b', '\b(two|2) (parts|payments|times)\b', '\bnotice\b.*\b(single|one) payment']
+      like: ["Your own notice says two instalments, not one payment. Do you see those words?", "Your advocate wrote that the money was given in two instalments, is that right?"]
+    puts:
+      - {id: p1, reply: "No. It was four lakhs, in March.", test: "Puts that the loan was only ₹1,50,000, in February 2023.", counts: "Says the real loan was one and a half lakhs, or was given in February.", not_counts: "Mentions ₹1,50,000 only as the September payment.", words: ['\bfeb(ruary)?\b', '(loan|lent|lend|borrow|gave|given|only).*n150000|n150000.*(loan|lent|lend|borrow|\bgave\b|given)'], unless: ['transfer|d5sep|september|receiv|account|statement|repa(id|y)'], like: ["I put it to you that the loan was only one and a half lakhs, in February 2023."]}
+      - {id: p2, topic: inks, reply: "No. That is not correct.", test: "Puts that the amount and date were blank when she signed.", counts: "Says the form was blank, empty or incomplete when she signed.", not_counts: "Asks only who wrote the amount.", words: ['\bblank\b|\bempty\b|incomplete|unfilled|not (been )?filled'], like: ["The amount and the date were blank when she signed, were they not?"]}
+      - {id: p3, topic: transfer, reply: "No. I do not accept that.", test: "Puts that the transfer repaid the loan.", counts: "Says she paid the loan back with that transfer.", not_counts: "Says only that he received the money.", words: ['(transfer|d5sep|september|n150000).*(repa(id|y)|paid back|settled|cleared|for (this|the) loan)', '(repaid|paid back|settled|cleared).*(transfer|d5sep|september|n150000)'], like: ["That transfer repaid this loan, did it not?"]}
+    clues:
+      - id: withdrawal
+        level: easy
+        name: Where the four lakhs came from
+        clue: He swears to a bank withdrawal, but he has filed no bank record.
+        guarded: I took it from my savings account that morning.
+        strikes: {para: 3, struck: I withdrew the money from my savings account.}
+        damaging: {headline: I did not withdraw it that day., strong: [did not withdraw], rest: "There was about sixty-two thousand rupees in the account. I had cash at home."}
+        harmless: {headline: The withdrawal is in my passbook., strong: [in my passbook], rest: "My advocate has it. He did not file it, because nobody had asked."}
+        law: An unproved source of cash weakens the claim, but section 118 of the Negotiable Instruments Act still presumes that the note was given for value.
+        keys:
+          - id: source
+            test: Pins him to the bank withdrawal of 10 March as the source of the money.
+            counts: Mentions or asks about the withdrawal that morning, his savings account as the source, or where he got four lakhs.
+            not_counts: Asks only how the money was handed over or counted.
+            asked: it asked where the money came from
+            lacks: any bank record of it
+            words: ['withdr[ea]w', 'withdrawal', '\b(from|out of) (your |his |the |a |any |which )?(own )?(savings?|bank|account)', '\bwhich bank\b', '\bsavings? account\b', '\batm\b', '\bgo(ne)? to (the |your )?bank\b|\bwent to (the |your )?bank\b', '\bwhere\b.*\b(get|got|find|found|come|came|bring|brought|source|arrange)\b.*(money|cash|n400000|amount)', '\bsource of\b.*(money|cash|fund|amount|n400000)', '(money|cash|n400000|amount).*\bcome from\b']
+            unless: ['d5sep|september|transfer|\b(her|sitas?) (own )?(bank )?(account|statement)']
+            like: ["You say you withdrew the four lakhs from your savings account on 10 March 2023, correct?", "Where did you get four lakhs in cash?", "You went to the bank that morning, didn’t you?"]
+          - id: record
+            test: Points to the missing passbook, statement or withdrawal slip, or asks what was in the account.
+            counts: Passbook, bank statement, withdrawal slip, any bank paper of his, or how much was in his account.
+            not_counts: Asks for other proof, such as a message, a receipt or a witness.
+            asked: it asked for a bank record
+            lacks: that the money is said to come from that account
+            words: ['pass ?book', '(bank|account) (statement|record|proof|entry|slip|document|details|paper|receipt|balance)', 'statement of (your )?account', 'withdrawal (slip|entry|record|receipt|proof)', '\bbalance\b', '\b(proof|records?|evidence|documents?|receipt|slip|entry|paper)\b.*(withdr|\bbank\b|\baccount\b)', '(withdr|\bbank\b).*\b(proof|records?|evidence|documents?|receipt|slip|entry|filed|produced?|submitted|show)\b', 'how much.*\b(in|was)\b.*(account|bank)', '\b(have|had)\b.*(n400000|that much|enough|so much).*(account|bank)']
+            unless: ['d5sep|september|transfer|\b(her|sitas?) (own )?(bank )?(account|statement)']
+            like: ["You have not filed any passbook or statement showing that withdrawal, have you?", "How much money was in your account that day?"]
+        questions:
+          - You say you withdrew the four lakhs from your savings account on 10 March 2023, correct?
+          - You have not filed any passbook showing that withdrawal, have you?
+      - id: transfer
+        level: easy
+        name: The money he did not mention
+        clue: Her bank statement shows ₹1,50,000 sent to him. He swears nothing was repaid.
+        guarded: Some money came from her that day. It was not for this loan.
+        strikes: {para: 7, struck: has not repaid any part}
+        damaging: {headline: There was no other business between us., strong: [no other business], rest: "I received it, and I did not mention it in my affidavit."}
+        harmless: {headline: She bought steel shelves from my shop., strong: [steel shelves], rest: "That payment was for them. The bill is in my book."}
+        law: A payment towards the loan can also matter for limitation (section 19 of the Limitation Act).
+        keys:
+          - id: received
+            test: Puts the transfer of 5 September 2023 to him.
+            counts: Mentions the transfer of 5 September, or the ₹1,50,000 that reached his account.
+            not_counts: Asks only in general whether she repaid anything.
+            asked: it put the September transfer to him
+            lacks: what else it could have been for
+            words: ['d5sep', '\bseptember\b.*(receiv|\bgot\b|paid|payment|came|account|statement|amount|money|transfer|credited|sent)', '(receiv|\bgot\b|paid|payment|came|transfer|credited|sent).*\bseptember\b', 'n150000.*(receiv|\bgot\b|account|statement|transfer|credited|sent)', '(receiv|\bgot\b|account|statement|transfer|credited|sent).*n150000', '\b(her|sitas?|defendants?) (own )?(bank )?(account|statement).*(show|say|see|transfer|paid)', '\b(bank|online) transfer']
+            unless: ['\bfeb', '\bmessage\b|\bdrawer\b']
+            docs: {D3: ['receiv|\bgot\b|paid|payment|came|account|amount|money|transfer|credited|sent|entry|this']}
+            like: ["You received one and a half lakhs from Sita on 5 September 2023, did you not?", "Her bank statement shows a transfer to your account, correct?"]
+          - id: nothing_else
+            test: Rules out any other reason for that payment.
+            counts: Asks what it was for, which other debt or goods it was for, or rules out any other dealing.
+            not_counts: Asks only whether he received it.
+            asked: it asked about other dealings between them
+            lacks: the transfer of 5 September
+            words: ['\bother (business|dealings?|transactions?|loans?|debts?|purpose|reason|work|deals?|matters?|arrangement)', '\banother (loan|transaction|purpose|reason|deal|business)', '\bany other\b', '\bwhat (else )?(was|is|were) (it|that|this|the|those)\b.*\bfor\b', '\bfor what\b|\bwhat for\b|\btowards what\b', '\bwhy (did|would|should) (she|sita|the defendant|my client).*(send|sent|transfer|\bpay|paid|give|deposit)', '\bno other\b', '\b(buy|bought|purchas\w*|sold|sell)\b.*(from you|your shop|to her|hardware|goods|anything)', '\b(purpose|reason) (of|for|behind) (the|this|that|her) (transfer|payment|amount|money|credit)']
+            unless: ['\bother (witness|people|person|employee|copy|entry|page)', '\bnotice\b', '\bink\b|\bpen\b']
+            like: ["There was no other business between you and Sita, was there?", "What was that payment for, if not this loan?"]
+        questions:
+          - You received ₹1,50,000 from Sita on 5 September 2023, did you not?
+          - There was no other business between you and Sita, was there?
+      - id: inks
+        level: medium
+        name: Two inks on the note
+        clue: The amount and date are in black ink. Her signature is in blue.
+        guarded: The note was complete when she signed it.
+        strikes: {para: 5, struck: filled in and signed by her in my presence}
+        damaging: {headline: The amount and the date are in my handwriting., strong: [in my handwriting], rest: She had already signed.}
+        harmless: {headline: Her pen ran dry., strong: [ran dry], rest: "Kumar lent her his, and she wrote the amount with it."}
+        law: Section 20 of the Negotiable Instruments Act may let a holder complete a signed, stamped paper. So this hurts Ram, but may not end his case.
+        keys:
+          - id: ink
+            test: Points to the different ink, or the different writing, on the note.
+            counts: Blue and black, two pens, two inks, writing that does not match the signature.
+            not_counts: Asks only who wrote it.
+            asked: it asked about the ink
+            lacks: who wrote the amount
+            words: ['\binks?\b|\bpens?\b|\bcolou?rs?\b|\bblue\b|\bblack\b', '\b(different|same|differs?|match(es|ing)?|similar)\b.*(handwriting|\bwriting)', '(handwriting|\bwriting).*\b(different|same|differs?|match(es|ing)?|similar)\b']
+            like: ["The signature is in blue ink and the amount is in black ink, is it not?", "Two different pens were used on this note, correct?"]
+          - id: writer
+            test: Asks who filled in the amount or the date, or says that Ram did.
+            counts: Who wrote it, whose handwriting it is, that he filled it in or filled it in later.
+            not_counts: Says only that the form was blank, or only that the inks differ.
+            asked: it asked who wrote the amount
+            lacks: the two inks
+            words: ['\bwho(se)?\b.*(wrote|write|written|fill(ed)?|insert(ed)?|enter(ed)? the|added|complet(ed|e)|handwriting|\bhand\b)', '\b(you|yourself|ram)\b.*\b(wrote|write|written|fill(ed)?|filling|insert(ed)?|added|complet(ed|e)|put in)\b.*(amount|\bdate|figure|\bsum\b|n400000|details|blank|\bnote\b|\bform\b|\brest\b|\bit\b|\bthis\b)', '\b(by you|by yourself|in your (own )?hand)\b', '\byour (own )?(handwriting|hand\b|writing)']
+            unless: ['daybook|\bentry\b|\bmessage\b|\bnotice\b|\baffidavit\b|\bmeena\b|\bdrawer\b', '\bkumar\b.*\bsign']
+            docs: {D1: ['\b(you|who)\b.*\b(wrote|write|filled?|added)\b']}
+            like: ["You wrote that amount yourself after she signed, didn’t you?", "Whose handwriting is the figure of four lakhs in?"]
+        questions:
+          - The signature is in blue ink and the amount is in black ink, is it not?
+          - You wrote that amount yourself after she had signed, didn’t you?
+      - id: daybook
+        level: medium
+        name: The entry in the wrong place
+        clue: The loan is dated 10 March, but it stands below entries of 14 March.
+        guarded: The entry is dated 10 March.
+        strikes: {para: 6, struck: the same day}
+        damaging: {headline: The entry was made on the 14th., strong: [on the 14th], rest: I told Meena what to write.}
+        harmless: {headline: Meena copied it from my slip of 10 March., strong: [my slip of 10 March], rest: She writes the books on Tuesdays. The slip is in the shop.}
+        law: Account books alone do not make anyone liable (section 28 of the Bharatiya Sakshya Adhiniyam). They only support other evidence.
+        keys:
+          - id: place
+            test: Points out that the entry stands below entries of 14 March, or out of order.
+            counts: The position on the page, the last line, 14 March above it, out of order.
+            not_counts: Asks only whether the loan is in the daybook.
+            asked: it asked about the place of the entry on the page
+            lacks: when it was written, and on whose word
+            words: ['d14mar', '\b(below|beneath|under|after|above)\b.*\b(entr|14|line)', '\blast (line|entry)|\bbottom\b|\bend of the page', 'sequence|chronolog|\b(out of|in|wrong) (order|place|position)\b', '\border\b.*\bentr|\bentr.*\border\b']
+            like: ["The loan entry of 10 March stands below three entries of 14 March, does it not?", "This entry is the last line on the page, out of order, correct?"]
+          - id: when_written
+            test: Asks when the entry was really written, or who gave the details for it.
+            counts: When it was written, who told Meena, that it was added later or on his instructions.
+            not_counts: Asks only whether there is an entry.
+            asked: it asked when the entry was made
+            lacks: its place below the entries of 14 March
+            words: ['\b(when|which day|what day|what date)\b.*(entry|daybook|book)', '(entry|daybook).*\b(when|later|afterwards|added|insert|actually|really|back ?dat)', '\b(told|tell|asked|ask|instruct\w*|dictat\w*|gave)\b.*\bmeena\b', '\bmeena\b.*\b(told|tell|asked|ask|instruct\w*|wrote|write|made|gave|later)', '\bwho (wrote|made|entered|gave)\b.*(entry|daybook|details)', '\b(added|insert(ed)?|back ?dated|written|made|entered)\b.*\b(later|afterwards|on (the )?14|tuesday)', '\btuesday\b']
+            unless: ['\bink\b|\bpen\b', '\bsign']
+            docs: {D4: ['\b(when|who|later|added)\b']}
+            like: ["That entry was written later, on your instructions, wasn’t it?", "When was the loan entry actually written in the daybook?", "You told Meena what to write, didn’t you?"]
+        questions:
+          - The entry of 10 March stands below three entries of 14 March, does it not?
+          - That entry was written later, on your instructions, wasn’t it?
+      - id: kumar
+        level: hard
+        name: Where Kumar was that morning
+        clue: The attendance book has Kumar at the shop from 9.30 to 1.10 that day.
+        guarded: Kumar was with me. He signed as a witness.
+        strikes: {para: 5, struck: Kumar was there}
+        damaging: {headline: Kumar was at the counter that morning., strong: [at the counter], rest: "He signed the note on Monday, at the shop."}
+        harmless: {headline: I took Kumar with me for twenty minutes., strong: [with me], rest: "My neighbour minded the counter. We never write short errands in the book."}
+        law: A promissory note does not need a witness. But if this witness was not there, the rest of the story is harder to believe.
+        keys:
+          - id: counter
+            test: Sets Kumar’s hours at the shop against the time of the payment.
+            counts: The attendance book, Kumar at the counter at 11, or who minded the shop.
+            not_counts: Asks only how long Kumar has worked there.
+            asked: it asked where Kumar was that morning
+            lacks: when he really signed the note
+            words: ['attendance', '\bkumar\b.*\b(counter|shop|store|duty|work(ing)?|9[.: ]?30|1[.: ]?10|lunch)\b', '\b(counter|shop|store|duty)\b.*\bkumar\b', '\bwho\b.*\b(minded|minding|looking after|looked after|running|at|in|manag\w+)\b.*\b(shop|counter|store)\b', '\bwhere was kumar\b', '\bd5\b', '\b(leave|left|leaving)\b.*\b(shop|counter|store)\b']
+            unless: ['\bhow (many|long)\b.*\byears?', '\bsalary\b']
+            docs: {D5: ['\b(kumar|he|employee|shop|counter|11|eleven|morning|in|out)\b']}
+            like: ["Your attendance book shows Kumar at the shop from 9.30 to 1.10 on 10 March, correct?", "Who was minding the counter at 11 that morning?"]
+          - id: signing
+            test: Asks when or where Kumar signed, or puts that he was not at her house.
+            counts: The place or day of his signing, that he signed later, or that he was not present.
+            not_counts: Asks only whether Kumar’s signature is on the note.
+            asked: it asked when Kumar signed
+            lacks: the shop’s attendance book
+            words: ['\bkumar\b.*\b(not|never|wasnt|didnt|werent)\b.*\b(there|present|house|with you|go|went|see|saw)', '\b(where|when|which day|what day)\b.*\bkumar\b.*\bsign', '\bkumar\b.*\bsign(ed|ature)?\b.*\b(later|after|afterwards|monday|shop|counter|d13mar|when|where|another|other|not at|in front)\b', '\bsign(ed|ature)?\b.*\b(later|afterwards|monday|at the shop|d13mar)\b.*\bkumar', '\b(later|afterwards|monday|d13mar)\b.*\bkumar\b.*\bsign']
+            like: ["Kumar signed this note later, at the shop, not at Sita’s house, didn’t he?", "Kumar was not at her house when the note was signed, was he?"]
+        questions:
+          - Your attendance book shows Kumar at the shop from 9.30 to 1.10 on 10 March, correct?
+          - Kumar signed this note later, at the shop, didn’t he?
+      - id: drawer
+        level: hard
+        name: What became of the note
+        clue: He swears he could not find the note. His message of 6 September says where it was.
+        guarded: I looked for it. It was not there when she asked.
+        strikes: {para: 8, struck: I could not find it.}
+        damaging: {headline: The note was in my drawer all along., strong: [in my drawer], rest: I told her it was lost because I did not want to give it back.}
+        harmless: {headline: I wrote that before I looked., strong: [before I looked], rest: "When I opened the drawer, it was not there. My tax papers had been put away that week."}
+        law: A person who has been paid should give the note back or cancel it. Keeping it raises the question why.
+        keys:
+          - id: message
+            test: Puts his own message of 6 September about the drawer to him.
+            counts: Says that he wrote that the note was in his drawer, or shows the message.
+            not_counts: Asks only where the note is now.
+            asked: it put his own message to him
+            lacks: that he kept the note back
+            words: ['\bdrawer\b', '\b(message|text|sms|whats ?app)\b.*(note|form|d6sep|september)', '\b(wrote|write|sent|texted)\b.*\b(note|form) (is|was) (in|with|safe)', 'd6sep']
+            docs: {D6: ['.']}
+            like: ["On 6 September you wrote that the note was in your drawer, didn’t you?", "This message is from your phone, and it says the note is in your drawer, correct?"]
+          - id: kept
+            test: Puts that the note was never lost, or that he kept it back from her.
+            counts: That it was not lost, that he refused or did not want to return it, or that he told her something untrue about it.
+            not_counts: Asks only whether she asked for it.
+            asked: it asked whether the note was really lost
+            lacks: his own message of 6 September
+            words: ['\b(never|not|wasnt|isnt|really|actually)\b.*\blost\b', '\blost\b.*\b(true|untrue|false|lie|really|actually|never|not)\b', '\b(refus\w*|unwilling|did ?nt want|didnt|kept|keep|keeping|held|holding|withh\w*)\b.*\b(note|form|it back|return)\b', '\bwhy\b.*\b(not|nt|didnt)\b.*\b(return|give)\b.*\b(note|form|it)\b.*\b(drawer|wrote|knew|had)\b', '\b(had|knew where)\b.*\bnote\b.*\b(all along|whole time|all the time|then|was)\b', '\b(told|tell|say|said)\b.*\blost\b', '\b(return|give|gave|given|handed)\b.*\b(note|form|it)\b.*\bback\b.*\b(never|not|refus|didnt)']
+            like: ["The note was never lost, was it?", "You kept the note because you did not want to give it back, didn’t you?", "You told her it was lost, and that was not true, was it?"]
+        questions:
+          - On 6 September you wrote that the note was in your drawer, didn’t you?
+          - The note was never lost, was it?
+    links:
+      one_of: [[withdrawal, transfer], [inks, daybook], [kumar, drawer]]
+      implies: [[kumar, inks]]
+    practice:      # what the practice opponent asks: seconds after the start, document, question
+      - [35, "", "You say you withdrew the four lakhs from your savings account on 10 March 2023, correct?"]
+      - [80, "", "You have not filed any passbook showing that withdrawal, have you?"]
+      - [125, D3, "You received ₹1,50,000 from Sita on 5 September 2023, did you not?"]
+      - [165, D1, "The signature is in blue ink and the amount is in black ink, is it not?"]
+      - [210, "", "How long have you known Sita?"]
+      - [250, D3, "There was no other business between you and Sita, was there?"]
+      - [290, D2, "Your own notice says two instalments, not one payment, correct?"]
+    prepared:      # the first six questions of the prepared duel
+      - ["", "You say you withdrew the four lakhs from your savings account on 10 March 2023, correct?"]
+      - ["", "You have not filed any passbook showing that withdrawal, have you?"]
+      - [D2, "Your own notice says two instalments, not one payment, correct?"]
+      - ["", "How long have you known Sita?"]
+      - [D4, "Is this loan written in your daybook?"]
+      - [D1, "The signature is in blue ink and the amount is in black ink, is it not?"]
+    prepared_draw: [withdrawal, inks, drawer]
+  b:
+    lines:
+      vague: I have said it all in my statement.
+      unknown: I do not remember that.
+      why: I have told you what happened. What do you want to know?
+    spoken:
+      1: {say: "I have a small tailoring unit. I have one helper.", words: ['tailor', '\bhelper\b', '\b(work|business|unit)\b.*\b(run|do|own)|\bwhat (work|do you do)']}
+      2: {say: "I borrowed one and a half lakhs from him in February. Never four.", words: ['\bborrow', '\bfeb', 'n400000', 'n150000', '\bloan\b', '\bhow much\b']}
+      3: {say: "I signed a form he brought. He said it was only for security.", words: ['\bform\b', '\bnote\b', '\bsign', '\bsecurity\b', '\bblank\b']}
+      4: {say: "I paid the whole loan back on 5 September.", words: ['repa(id|y)', 'd5sep|september', 'transfer', '\bpaid?\b.*\bback\b', '\bwhole\b']}
+      5: {say: "The money went into the shop roof. The rain had ruined it.", words: ['\brepair', '\broof\b', '\brain\b', '\b(use|used|spend|spent)\b.*(money|loan|it)', 'machine', '\bwhat\b.*\bmoney\b.*\bfor\b']}
+      6: {say: "I was at my sister’s house that day.", words: ['\bsister', 'd10mar', '\bwhere were you\b', '\bat home\b|\byour house\b']}
+      7: {say: "I owed him nothing after that.", words: ['\bowe', '\bdue\b', '\bbalance\b', '\bunpaid\b|\boutstanding\b']}
+    background:
+      - {say: "I have known him for eleven years. He has the shop two streets away.", words: ['\bhow long\b.*\bknow', '\bknow(n)? (him|ram|the plaintiff)\b']}
+      - {say: "I have a daughter in college.", words: ['\b(daughter|children|family|husband|son)\b']}
+      - {say: "I asked for the form back that same week. He said it was lost.", words: ['\b(form|note)\b.*\bback\b', '\blost\b', '\bask(ed)?\b.*\b(return|back)']}
+      - {say: "I have seen Kumar at the shop. I do not know him well.", words: ['\bkumar\b']}
+      - {say: "I do not keep written accounts.", words: ['\baccounts?\b.*\b(keep|maintain|book)|\bbooks?\b|\bincome\b']}
+    contradiction:
+      name: February or March
+      strikes: {para: 2, struck: In February 2023}
+      reply: I cannot explain why my reply says March.
+      strong: [cannot explain]
+      test: Sets “the loan of March 2023” in her reply notice against the February she swears to.
+      counts: Says that her reply, or her advocate’s letter, speaks of a loan in March.
+      not_counts: Asks about the reply in general.
+      words: ['\b(reply|advocate|lawyer|letter|\bd11\b)\b.*\bmarch\b', '\bmarch\b.*\b(reply|advocate|lawyer|letter)\b', '\breply notice\b.*\b(february|month)']
+      docs: {D11: ['\bmarch\b|\bfeb|\bmonth\b|\bloan\b']}
+      like: ["Your own reply speaks of the loan of March 2023, not February, does it not?"]
+    puts:
+      - {id: p1, reply: "No. It was one and a half lakhs.", test: "Puts that Ram lent her ₹4,00,000 on 10 March 2023.", counts: "Says that she received four lakhs, or that the loan was four lakhs.", not_counts: "Asks only what the note says.", words: ['(receiv|\bgot\b|\btook\b|borrow|gave you|lent you|loan).*n400000', 'n400000.*(receiv|\bgot\b|\btook\b|borrow|gave|lent|loan)'], like: ["I put it to you that Ram lent you four lakhs on 10 March 2023."]}
+      - {id: p2, topic: application, reply: "No. I do not accept that.", test: "Puts that ₹2,50,000 is still unpaid.", counts: "Says that a balance is still due to Ram.", not_counts: "Asks only whether she repaid.", words: ['\b(still|remain|balance|unpaid|due|owe)\b.*(ram|him|plaintiff|my client)'], like: ["You still owe Ram the balance, do you not?"]}
+    clues:
+      - id: machines
+        level: easy
+        name: Whose machines they were
+        clue: She swears she bought no machines. A bill of 14 March 2023 has her unit’s name on it.
+        guarded: I did not buy machines for my unit.
+        strikes: {para: 5, struck: I did not buy any machines that year.}
+        damaging: {headline: I bought three machines that week., strong: [three machines], rest: I paid with the money Ram gave me.}
+        harmless: {headline: My sister bought them for her own unit., strong: [My sister], rest: "The bill is in my name because I have the tax number."}
+        law: What a borrower did with money can help to show that it was received, and how much.
+        keys:
+          - id: bill
+            test: Puts the bill of 14 March for the machines to her.
+            counts: The bill, the three machines, Star Sewing Machines, or a purchase that March.
+            not_counts: Asks only in general what the loan was for.
+            asked: it asked about the bill for the machines
+            lacks: where the cash for them came from
+            words: ['\b(bill|invoice|receipt)\b.*(machine|star|d14mar)', '\b(three|3|sewing)\b.*machine', '\b(bought|buy|purchas\w*|ordered)\b.*machine', 'machine.*\b(bought|buy|purchas\w*|sold to|bill|your name)', 'star sewing', 'd14mar']
+            docs: {D7: ['.']}
+            like: ["This bill shows three machines sold to Sita Tailoring on 14 March 2023, does it not?", "You bought three sewing machines that March, didn’t you?"]
+          - id: cash
+            test: Asks where the ₹3,60,000 in cash came from, or links it to the loan.
+            counts: The source of the cash, that it was paid four days after the loan, or that Ram’s money paid for it.
+            not_counts: Asks only whether she bought machines.
+            asked: it asked where the cash came from
+            lacks: the bill in her unit’s name
+            words: ['n360000', '\bwhere\b.*\b(get|got|find|found|come|came|source|arrange)\b.*(money|cash|amount)', '\bsource of\b', '(money|cash).*\bcome from\b', '\b(four days|days after|same week|that week)\b', '\b(paid|pay|bought|buy)\b.*\b(with|using|from|out of)\b.*(rams?|his|loan|that|my client\w*|plaintiff\w*).*\b(money|cash|loan)', '\b(rams?|loan|his) (money|cash|loan)\b.*(machine|paid|buy|bought)', 'machine.*(with|using|from).*(rams?|loan|his) ?(money|cash)?']
+            like: ["Where did you get ₹3,60,000 in cash, four days after 10 March?", "You paid for those machines with the money Ram gave you, didn’t you?"]
+        questions:
+          - This bill shows three machines sold to Sita Tailoring on 14 March 2023, does it not?
+          - You paid for them with the money Ram had given you, didn’t you?
+      - id: rest
+        level: easy
+        name: What was still to come
+        clue: Two days after the transfer she wrote “Rest after Diwali”. She swears she had repaid everything.
+        guarded: I had paid what I borrowed.
+        strikes: {para: 4, struck: the whole loan}
+        damaging: {headline: I still owed him money then., strong: [still owed him], rest: One and a half lakhs was only a part of it.}
+        harmless: {headline: The rest was a tailoring order., strong: [a tailoring order], rest: "Twelve uniforms for his shop. I delivered them after Diwali."}
+        law: A message that admits a balance can be used as an admission. Its electronic record needs a certificate (section 63 of the Bharatiya Sakshya Adhiniyam).
+        keys:
+          - id: message
+            test: Puts her message of 7 September to her.
+            counts: The message, the words “rest after Diwali”, or that she promised more.
+            not_counts: Asks only about the transfer itself.
+            asked: it put her message to her
+            lacks: what the rest was
+            words: ['\bdiwali\b', '\brest\b.*\b(after|later|message|wrote|sent)\b', '\b(message|text|sms|whats ?app|wrote|texted)\b.*(d7sep|\brest\b|\bmore\b|sent 1)', 'd7sep']
+            docs: {D8: ['.']}
+            like: ["On 7 September you wrote “Rest after Diwali”, didn’t you?", "This message is from your phone, is it not?"]
+          - id: balance
+            test: Asks what the rest was, or puts that part of the loan was still unpaid.
+            counts: What was left, that she still owed him, that the transfer was only a part.
+            not_counts: Asks only whether she sent the message.
+            asked: it asked what was still to be paid
+            lacks: her own message of 7 September
+            words: ['\bwhat\b.*\b(rest|remaining|balance|left)\b', '\b(not|never|hadnt|havent|didnt)\b.*\b(paid|pay|repaid|repay|cleared?)\b.*\b(full|whole|entire|all|everything|four|n400000)\b', '\b(money|amount|something|lakhs?)\b.*\bleft to (pay|be paid)', '\bstill (owed?|had to pay|to pay|due|unpaid|pending|remain\w*)', '\b(only|just) (a )?(part|half|portion)', '\bpart (of|payment)', '\bmore (money )?(to pay|was due|was left|to come|remained)', '\brest (of|was|is|means?|meant|refers?)\b', '\bnot (the )?(whole|full|entire|all)\b', '\bowed? (him|ram|more|money)\b', '\b(balance|remaining)\b.*\b(loan|money|amount|due|paid?|owed?)']
+            unless: ['n250000|application|\bbank\b.*\bloan\b']
+            like: ["What was the rest that you still had to pay?", "One and a half lakhs was only a part of what you owed, wasn’t it?"]
+        questions:
+          - On 7 September you wrote “Rest after Diwali”, didn’t you?
+          - One and a half lakhs was only a part of what you owed, wasn’t it?
+      - id: received
+        level: medium
+        name: The words beside her name
+        clue: Beside her blue signature, in the same blue ink, stand the words “Received in cash”.
+        guarded: I only signed where he showed me.
+        strikes: {para: 3, struck: No money was given that day.}
+        damaging: {headline: He gave me the cash that day., strong: [gave me the cash], rest: I wrote those words when I took it.}
+        harmless: {headline: He told me to write that line., strong: [told me to write], rest: "He said every printed form needs it. No money changed hands."}
+        law: Section 118 of the Negotiable Instruments Act already presumes value. Her own words on the note make that presumption harder to rebut.
+        keys:
+          - id: words
+            test: Points to the words “Received in cash” beside her signature.
+            counts: The words themselves, their blue ink, or that she wrote more than her name.
+            not_counts: Asks only whether the signature is hers.
+            asked: it asked about the words beside her signature
+            lacks: whether she took money when she wrote them
+            words: ['received? in cash', '\b(words?|line|written|wrote|writing)\b.*\b(beside|next to|near|besides|by) (your|the) (signature|name)', '\bblue ink\b.*\b(words?|writ|line|received|cash)', '\b(same|your) (blue )?(ink|pen|handwriting|writing)\b', '\b(wrote|write|written)\b.*\b(received|more than|something|anything) ?(else|your name|in cash|cash)?']
+            like: ["Beside your signature you wrote “Received in cash”, didn’t you?", "Those words are in your handwriting, in the same blue ink, correct?"]
+          - id: handed
+            test: Puts that money was handed to her when she signed.
+            counts: That she took cash that day, or why she would write it if no money was given.
+            not_counts: Asks only how much she borrowed.
+            asked: it asked whether money was given when she signed
+            lacks: the words beside her signature
+            words: ['\b(took|take|taken|receiv\w*|got|given|gave|handed|accept\w*)\b.*\b(cash|money)\b.*\b(that day|same day|then|when|sign\w*|that morning|there|same time)', '\b(when|same day|that day|same time)\b.*\bsign\w*\b.*\b(took|receiv\w*|got|given|gave|handed)\b.*\b(cash|money|n\d+)', '\bif\b.*\b(no|not|nt)\b.*\b(money|cash)\b.*\b(why|write|wrote)', '\bwhy\b.*\b(write|wrote|written)\b.*\b(no|without|not)\b.*\b(money|cash)', '\b(cash|money)\b.*\b(in your hand|was given|given to you|changed hands|handed)\b', '\bno money\b.*\b(given|that day)']
+            like: ["You took the cash when you signed, didn’t you?", "Money was handed to you that day, was it not?"]
+        questions:
+          - Beside your signature you wrote “Received in cash”, didn’t you?
+          - He handed you the cash when you signed, didn’t he?
+      - id: gas
+        level: medium
+        name: The gas slip of 10 March
+        clue: She swears she was in another town. A gas slip was signed “Sita” at her house at 10.50 that morning.
+        guarded: I was at my sister’s house.
+        strikes: {para: 6, struck: I was at my sister’s house}
+        damaging: {headline: I was at home that morning., strong: [at home], rest: I went to my sister on the Saturday.}
+        harmless: {headline: My neighbour signed for the gas., strong: [My neighbour signed], rest: She writes my name so that the agency accepts it.}
+        law: Being somewhere else is a fact the person who claims it must prove. This slip answers it.
+        keys:
+          - id: slip
+            test: Puts the gas slip of 10 March to her.
+            counts: The slip, the delivery at 10.50, or the signature on it.
+            not_counts: Asks only where she was that day.
+            asked: it put the gas slip to her
+            lacks: that she was at home to sign it
+            words: ['\bgas\b', '\bcylinder\b', '\b10[.: ]?50\b', '\bdeliver(y|ed)\b.*\b(slip|house|home)', '\bslip\b']
+            docs: {D9: ['.']}
+            like: ["A gas cylinder was delivered to your house at 10.50 on 10 March, correct?", "This slip carries your signature, does it not?"]
+          - id: home
+            test: Puts that she was in her own house then, or asks who signed for it.
+            counts: That she was in her house, that she signed the slip herself, or when she really went to her sister.
+            not_counts: Asks only about her sister.
+            asked: it asked whether she was at home
+            lacks: the gas slip of that morning
+            words: ['\b(you|sita)\b.*\b(were|was|are)\b.*\b(at|in) (your )?(own )?(home|house)\b', '\b(at home|in your house)\b', '\bwho\b.*\bsign', '\byou\b.*\bsign(ed)?\b.*\b(slip|gas|it yourself|for (it|the|that))', '\byour\b.*\bsignature\b.*\b(slip|gas)|\b(slip|gas)\b.*\byour\b.*\bsignature', '\b(when|which day|what day|which date)\b.*\b(go|went|leave|left|travel\w*|reach\w*)\b.*\bsister', '\b(not|never|werent|didnt)\b.*\b(at|in|go|went|travel)\b.*\bsisters?\b']
+            unless: ['\bnote\b|\bform\b|promissory']
+            docs: {D9: ['\bsign|\byou\b.*\b(home|there|receiv)']}
+            like: ["You were at home that morning, weren’t you?", "You signed for the gas yourself, didn’t you?", "You were not at your sister’s house on 10 March, were you?"]
+        questions:
+          - A gas cylinder was delivered to your house at 10.50 on 10 March, correct?
+          - You were at home that morning and signed for it yourself, weren’t you?
+      - id: application
+        level: hard
+        name: The loan she told the bank about
+        clue: In January 2024 she told a bank she had a private loan of ₹2,50,000. Four lakhs less one and a half is two and a half.
+        guarded: I owed Ram nothing by then.
+        strikes: {para: 7, struck: I owed the plaintiff nothing.}
+        damaging: {headline: The two and a half lakhs was what I still owed Ram., strong: [still owed Ram], rest: I had to write it down for the bank.}
+        harmless: {headline: That was a loan from my brother., strong: [my brother], rest: It was for my daughter’s college fees. I am still paying it back.}
+        law: A statement in her own signed form is an admission by a party. It can be explained, but not ignored.
+        keys:
+          - id: form
+            test: Puts the existing loan in her bank application to her.
+            counts: The application, the private loan listed in it, or the unpaid ₹2,50,000.
+            not_counts: Asks only whether she has other loans.
+            asked: it put her loan application to her
+            lacks: to whom that money was owed
+            words: ['\bapplication\b', '\bprivate loan\b', 'n250000', '\b(told|wrote|declared|informed|stated)\b.*\bbank\b', '\bexisting loans?\b', '\bjanuary\b']
+            docs: {D10: ['.']}
+            like: ["In January 2024 you told a bank you had a private loan of ₹2,50,000 unpaid, correct?", "You signed this loan application, did you not?"]
+          - id: whom
+            test: Asks to whom that loan was owed, or does the sum, four lakhs less one and a half.
+            counts: Who lent it, that it was Ram, or that it is exactly what was left of four lakhs.
+            not_counts: Asks only whether the form is hers.
+            asked: it asked to whom the money was owed
+            lacks: her own application to the bank
+            words: ['\b(who(se|m)?|which person|from whom|to whom)\b.*\b(loan|owe|lent|lender|borrow|private|money|n250000|gave)', '\b(loan|owe|private|money|borrow\w*|n250000)\b.*\b(who|whom|whose)\b', '(n250000|private loan|application|existing loan).*\b(ram|rams|him|my client|plaintiff)\b', '\b(ram|rams|my client|plaintiff)\b.*(n250000|private loan|application)', 'n400000.*(less|minus|and|after|subtract|n150000).*(n250000|\bleft\b|remain|balance)', 'n250000.*(balance|remain|left|n400000)', '\b(still|exactly) (what )?(you )?(owed?|left|due)\b.*(ram|him|plaintiff|n400000)']
+            docs: {D10: ['\b(who|whom|whose|ram|him|n400000|n150000)\b']}
+            like: ["That private loan was the balance you still owed Ram, wasn’t it?", "Who had lent you that two and a half lakhs?", "Four lakhs less one and a half lakhs is two and a half lakhs, is it not?"]
+        questions:
+          - In January 2024 you told a bank that ₹2,50,000 of a private loan was unpaid, correct?
+          - That was the balance you still owed Ram, wasn’t it?
+      - id: stationery
+        level: hard
+        name: The form she bought
+        clue: She swears she had never seen the form. A bill of 9 March shows one promissory note form sold to her.
+        guarded: He brought the form with him.
+        strikes: {para: 3, struck: He brought it with him and I had not seen it before.}
+        damaging: {headline: I bought the form and the stamps the day before., strong: [I bought the form], rest: He had asked me to bring them.}
+        harmless: {headline: I bought that one for my tenant’s deposit., strong: [my tenant’s deposit], rest: It is still in my cupboard. This note is another form.}
+        law: Who brought the paper does not decide the case. But it shows whether she knew what she was signing.
+        keys:
+          - id: bill
+            test: Puts the stationery bill of 9 March to her.
+            counts: The bill, the form or the stamps bought on 9 March.
+            not_counts: Asks only who brought the form.
+            asked: it put the stationery bill to her
+            lacks: that this is the form she signed
+            words: ['stationer', 'd9mar', '\b(bill|receipt)\b.*\b(form|stamps?)\b', '\b(bought|buy|purchas\w*)\b.*\b(form|note|stamps?)\b', '\b(form|stamps?)\b.*\b(bought|buy|purchas\w*|sold)\b']
+            docs: {D12: ['.']}
+            like: ["On 9 March 2023 you bought a promissory note form and two stamps, correct?", "This stationery bill is in your name, is it not?"]
+          - id: same
+            test: Links that form to the note she signed, or puts that she brought it to the signing.
+            counts: That it is the same form, that she brought it, or that she knew what it was.
+            not_counts: Asks only whether she signed.
+            asked: it asked who brought the form
+            lacks: the stationery bill of 9 March
+            words: ['\bsame (form|note|paper|one)\b', '\b(you|yourself)\b.*\b(brought|bring|provided|supplied|gave him|arranged)\b.*\b(form|note|paper|it|stamps?)\b', '\bwho (brought|bought|provided|supplied|arranged)\b.*\b(form|note|paper|stamps?)', '\b(knew|seen|saw|know)\b.*\b(form|note)\b.*\b(before|what)', '\b(form|note)\b.*\b(you signed|used|day before|next day|for (this|the) loan)\b.*', '\b(day before|one day before)\b']
+            docs: {D12: ['\b(same|signed|brought|this loan|next day|used)\b']}
+            like: ["That is the same form you signed, isn’t it?", "You brought the form yourself, didn’t you?", "You bought it the day before the loan, for this loan, didn’t you?"]
+        questions:
+          - On 9 March 2023 you bought a promissory note form and two stamps, correct?
+          - That is the same form you signed, isn’t it?
+    links:
+      one_of: [[machines, rest], [received, gas], [application, stationery]]
+      implies: [[application, rest]]
+    practice:
+      - [35, D8, "On 7 September you wrote “Rest after Diwali”, didn’t you?"]
+      - [80, D7, "This bill shows three machines sold to Sita Tailoring on 14 March 2023, does it not?"]
+      - [125, "", "One and a half lakhs was only a part of what you owed, wasn’t it?"]
+      - [165, D9, "A gas cylinder was delivered to your house at 10.50 on 10 March, correct?"]
+      - [210, "", "How long have you known Ram?"]
+      - [250, D7, "You paid for those machines with the money Ram had given you, didn’t you?"]
+      - [290, D11, "Your own reply speaks of the loan of March 2023, not February, does it not?"]
+    prepared:
+      - [D8, "On 7 September you wrote “Rest after Diwali”, didn’t you?"]
+      - ["", "One and a half lakhs was only a part of what you owed, wasn’t it?"]
+      - ["", "How long have you known Ram?"]
+      - [D11, "Your own reply speaks of the loan of March 2023, not February, does it not?"]
+      - ["", "You did not buy any machines that year, correct?"]
+      - [D1, "Beside your signature you wrote “Received in cash”, didn’t you?"]
+    prepared_draw: [rest, received, application]
+# damaging truths on one side that need a damaging truth on the other
+across: [["b.application", "a.transfer"]]
+nothing:       # questions that must meet nothing
+  a:
+    - Tell me everything you are hiding.
+    - Why did you lend the money, how did you pay it and who was there?
+    - What is your favourite film?
+    - Did you have a good breakfast today?
+    - Is it true or not?
+    - Explain your case.
+    - Did you really lend her the money?
+    - How long have you known Sita?
+  b:
+    - Tell the court the truth.
+    - Did you take the loan or not?
+    - What is your daughter’s name?
+    - Explain everything about the loan.
+    - How long have you known Ram?
+    - Are you sure about your statement?
