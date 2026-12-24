@@ -236,3 +236,19 @@ def test_the_open_sample_and_nothing_else(web):
 
 def test_adults_only(web):
     assert web.post("/api/players", json={"adult": False}).status_code == 422
+
+
+def test_a_restart_in_the_middle_of_a_duel_loses_nothing(web, player, clock):
+    a, b, where = _start(web, player, clock)
+    _known_truth(where, ["withdrawal", "inks", "drawer"], ["rest", "received", "application"])
+    b.post(f"{where}/join")
+    a.post(f"{where}/ready"), b.post(f"{where}/ready")
+    clock.on(5.1)
+    a.get(where)
+    a.ask(where, A[0][1])
+    before = a.get(where).json()
+    duels._live.clear()  # what a restart does: only the saved row is left
+    after = a.get(where).json()
+    assert after["turns"] == before["turns"] and after["phase"] == "questioning"
+    assert after["you"]["clockMs"] == before["you"]["clockMs"]
+    assert a.ask(where, A[1][1])["turn"]["kind"] == "opened"

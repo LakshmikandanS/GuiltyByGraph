@@ -14,6 +14,7 @@ sides:
       - {say: "I have never met Sita.", words: ['\bsita\b.*\b(know|met|meet|seen)|\b(know|met|meet|seen)\b.*\bsita\b']}
       - {say: "The handwriting is mine.", words: ['\bhandwriting\b|\byour writing\b']}
       - {say: "Mr Ram pays me monthly.", words: ['\b(paid|pay|salary|fees?)\b.*\b(you|ram|month)']}
+      - {say: "I keep the accounts of Mr Ram’s shop. I am not his full-time employee.", words: ['\b(employer|employee|employed|boss)\b|\bwork for\b']}
     clues:
       - id: entry
         level: medium
