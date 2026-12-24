@@ -40,7 +40,7 @@ export function SamplePage() {
     <main className="page wide sample">
       <Top left={c.status} />
       <h1 className="title">{c.title}</h1>
-      <p className="lead-p">This is the only case whose hidden file is open. It shows how a case is built, and what a student has to find.</p>
+      <p className="lead-p">This is an open sample case, so you can read its hidden file. It shows how a case is built, and what a student has to find.</p>
       {c.story.map((s, i) => <p key={i}>{s}</p>)}
       <h2>What the court must decide</h2><ol className="issues">{c.issues.map((s) => <li key={s}>{s}</li>)}</ol>
       <h2>Rules between the clues</h2><ul>{c.rules.map((s) => <li key={s}>{s}</li>)}</ul>
@@ -98,7 +98,7 @@ export function PaperPage() {
 
 export function SettingsPage() {
   useTitle("Settings");
-  const p = usePrefs(), { data: me, setData } = useLoad(api.me, [token.get()]), [name, setName] = useState<string | null>(null), [said, setSaid] = useState(""), [out, setOut] = useState(false), go = useNavigate();
+  const p = usePrefs(), { data: me, setData } = useLoad(api.me, [token.get()]), { data: demo } = useLoad(api.demo, []), [name, setName] = useState<string | null>(null), [said, setSaid] = useState(""), [out, setOut] = useState(false), go = useNavigate();
   const save = async (e: React.FormEvent) => { e.preventDefault(); if (!name?.trim()) return; try { setData(await api.rename(name.trim())); setName(null); setSaid("Saved."); } catch { setSaid("That did not work. Please try again."); } };
   return (
     <main className="page settings">
@@ -108,7 +108,7 @@ export function SettingsPage() {
       <fieldset><legend>Calm</legend>
         <label className="pickline"><input type="checkbox" checked={p.stillChoice} onChange={(e) => setStill(e.target.checked)} /><span>Show every answer at once, without movement</span></label>
         <label className="pickline"><input type="checkbox" checked={p.mute} onChange={(e) => setMute(e.target.checked)} /><span>Hide the other player’s short messages</span></label></fieldset>
-      <section className="rule"><h2>What we store</h2><p>Your name or nickname, your questions, the answers and your results, on this server. No e-mail, no phone number. The AI service gets the question, the last few answers and the case text, never your name or score.</p>
+      <section className="rule"><h2>What we store</h2><p>Your name or nickname, your questions, the answers and your results, on this server. No e-mail, no phone number. {demo?.model === "offline matcher" ? "No AI service is switched on, so every question is read on this server." : "Only when an AI service is switched on does it get the question, the last few answers and the case text, never your name or score. Without it, every question is read on this server."}</p>
         <button type="button" className="line" onClick={() => setOut(true)}>Forget me on this device</button></section>
       {out && <Sheet title="Forget me on this device?" onClose={() => setOut(false)}><p>You start again as a new guest. There is no password yet, so you cannot come back to these results.</p><button type="button" className="btn wide danger" onClick={() => { token.set(null); go("/"); location.reload(); }}>Forget me here</button></Sheet>}
       <Notice />

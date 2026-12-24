@@ -30,7 +30,7 @@ export function First() {
         {/* only the sentence the slip speaks against; all of them follow on the next screen */}<blockquote>{b.affidavit.slice(-1).map((a) => <p key={a.n}>{a.text}</p>)}</blockquote>
       </div>
       <div className="foot">
-        <p className="tiny">We store your questions and results on this server, so that you can go on where you stopped. No name or e-mail is needed. The AI reads only your questions and the case.</p>
+        <p className="tiny">We store your questions and results on this server, so that you can go on where you stopped. No name or e-mail is needed. If an AI service is switched on, it reads only your questions and the case.</p>
         {bad && <p role="alert" className="refused">{bad}</p>}
         <button type="button" className="btn wide" onClick={start} disabled={busy}>I am 18 or over. Question {b.witness.name}</button>
         <Notice text={b.notice} />

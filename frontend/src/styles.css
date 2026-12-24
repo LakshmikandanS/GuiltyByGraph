@@ -188,7 +188,7 @@ textarea:focus-visible,input:focus-visible{outline:0;border-bottom-width:4px;mar
 .askbar>.btn{margin:.35rem 0 .75rem}
 .cover{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:1.5rem;background:var(--sheet)}.cover>div{max-width:24rem}.cover h2{font-size:2.125rem;line-height:2.3rem;font-weight:800;font-stretch:88%;margin-bottom:.6rem}
 .toast{position:fixed;z-index:30;left:1rem;right:1rem;bottom:1rem;padding:1rem;background:var(--red);color:var(--onfill);font-weight:600}
-@media (max-height:47rem){.seat .for{display:none}.seat .count{margin-top:.1rem;font-size:2.6rem;line-height:2.3rem}.status:has(.seats){padding-top:.6rem}.first-stage{height:14.5rem}.status{padding-top:.6rem}.stage{min-height:12rem}.is-big .stage{min-height:7.5rem}.court:has(.is-big) .news{display:none}}
+@media (max-height:47rem){.seat .for:not(.program){display:none}.seat .count{margin-top:.1rem;font-size:2.6rem;line-height:2.3rem}.status:has(.seats){padding-top:.6rem}.first-stage{height:14.5rem}.status{padding-top:.6rem}.stage{min-height:12rem}.is-big .stage{min-height:7.5rem}.court:has(.is-big) .news{display:none}}
 @media (max-height:32rem){.stage{min-height:7rem}.easel{opacity:.35}.seat .count,.seat .unit,.seat .for{display:none}}
 @media (max-width:23.4rem){.names{gap:.75rem}.col{width:11.6rem}.names .leave .line{font-stretch:90%}.first-stage .portrait,.lead-stage .portrait,.daily-stage .portrait{right:-8.5rem}}
 

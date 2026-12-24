@@ -132,6 +132,8 @@ export function Papers({ brief, open, broken }: { brief: Brief; open?: "statemen
   );
 }
 
+export const pointsText = (n: number) => `${n} ${Math.abs(n) === 1 ? "point" : "points"}`;
+
 export function Story({ brief }: { brief: Brief }) {
   return (
     <>

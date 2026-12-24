@@ -5,7 +5,7 @@ import { OneMark } from "../art/Strokes";
 import { api, Failure } from "../lib/api";
 import { useLoad, useTitle } from "../lib/hooks";
 import type { Reveal } from "../lib/types";
-import { Emph, Notice, Top, Waiting, docPicture } from "../ui/bits";
+import { Emph, Notice, Top, Waiting, docPicture, pointsText } from "../ui/bits";
 import { ReportView } from "./Report";
 
 export function RevealPage() {
@@ -60,7 +60,7 @@ function CardPage({ r, next }: { r: Reveal; next: React.ReactNode }) {
         {c.document && <div className="rv-doc">{pic ? <img src={pic} alt={c.document.lines.join(" ")} /> : <><b>{c.document.title}</b>{c.document.lines.slice(0, 3).map((l) => <span key={l}>{l}</span>)}</>}</div>}
         <p className="truth"><Emph text={c.truth} strong={c.strong} /></p>
         <div className="how"><OneMark kind={c.opened ? "open" : c.closest ? "half" : "plain"} /><p>
-          {c.opened ? <><strong>{mine ? "You opened it" : `${c.hunterName} opened it`}, {c.points} points.</strong> {c.question && <>Question {c.question.n}: <span className="q">{c.question.text}</span></>}</>
+          {c.opened ? <><strong>{mine ? "You opened it" : `${c.hunterName} opened it`}, {pointsText(c.points)}.</strong> {c.question && <>Question {c.question.n}: <span className="q">{c.question.text}</span></>}</>
             : <><strong>{mine ? "You missed it." : `${c.hunterName} missed it.`}</strong> {c.closest ? <>Question {c.closest.n} came closest. {c.closest.lacked}</> : "No question came near it."}</>}</p></div>
       </section>
       <section className="rv-other"><p>In another match, the same clue may be innocent</p><p className="truth">{c.otherTime}</p><Notice />{next}</section>

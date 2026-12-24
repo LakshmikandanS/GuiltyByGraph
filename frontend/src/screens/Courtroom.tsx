@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Portrait } from "../art/Portrait";
 import { Marks } from "../art/Strokes";
-import { DocView, Papers, Plain, Sheet, Struck, Tape, docPicture, split } from "../ui/bits";
+import { DocView, Papers, Plain, Sheet, Struck, Tape, docPicture, split, pointsText } from "../ui/bits";
 import type { Pending } from "../lib/hooks";
 import { prefs, store } from "../lib/prefs";
 import type { Brief, Doc, Help, Mood, Turn } from "../lib/types";
@@ -190,8 +190,8 @@ export function Courtroom(p: Props) {
               <p className={`adm ${headSize(o.headline)} ${m.step === "struck" || m.step === "named" ? "heavy" : ""}`}><Said text={o.headline} strong={opened ? o.strong : []} shown={m.shown} /></p>
               {o.rest && <p className="rest"><Said text={o.rest} from={count(o.headline)} shown={m.shown} /></p>}
               <div className={m.step === "named" ? "named" : "named later"}>
-                {opened ? <Tape right={o.points ? `${o.points} points` : "Opened"}>{o.name}</Tape>
-                  : <p className="calmline"><b>{o.name}</b><span>Explained. Innocent this time.{o.points ? ` ${o.points} ${o.points === 1 ? "point" : "points"}.` : ""}</span></p>}
+                {opened ? <Tape right={o.points ? pointsText(o.points) : "Opened"}>{o.name}</Tape>
+                  : <p className="calmline"><b>{o.name}</b><span>Explained. Innocent this time.{o.points ? ` ${pointsText(o.points)}.` : ""}</span></p>}
               </div>
             </section>
           )}

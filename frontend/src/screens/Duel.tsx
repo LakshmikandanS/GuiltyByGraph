@@ -5,7 +5,7 @@ import { api, Failure, token, type Invite } from "../lib/api";
 import { clockText, useAsk, useCountdown, useDuelRoom, useLoad, useTitle } from "../lib/hooks";
 import { usePrefs } from "../lib/prefs";
 import { REACTIONS, type Duel, type DuelKind, type Seat } from "../lib/types";
-import { Notice, Papers, Sheet, Top, Waiting } from "../ui/bits";
+import { Notice, Papers, Sheet, Top, Waiting, pointsText } from "../ui/bits";
 import { Invitation } from "../ui/Join";
 import { Courtroom } from "./Courtroom";
 
@@ -61,7 +61,7 @@ function Invited({ code, onIn }: { code: string; onIn: () => void }) {
       <p>4 minutes to read, 6 minutes and 8 questions to ask.{i.expiresAt ? ` Open until ${new Date(i.expiresAt).toLocaleString("en-IN", { weekday: "long", hour: "numeric", minute: "2-digit" })}.` : ""}</p>
       <div className="foot">
         {!has && <><label className="field">Your name or a nickname<input value={name} maxLength={24} autoComplete="nickname" onChange={(e) => setName(e.target.value)} /></label>
-          <p className="tiny">We store your questions and results on this server, so that you can go on where you stopped. The AI reads only your questions and the case.</p></>}
+          <p className="tiny">We store your questions and results on this server, so that you can go on where you stopped. If an AI service is switched on, it reads only your questions and the case.</p></>}
         {bad && <p role="alert" className="refused">{bad}</p>}
         <button type="button" className="btn wide" onClick={join} disabled={busy}>{has ? "Take your side" : "I am 18 or over. Take my side"}</button>
         <Notice />
@@ -71,7 +71,7 @@ function Invited({ code, onIn }: { code: string; onIn: () => void }) {
 }
 
 const SeatView = ({ s, who, extra }: { s: Seat; who: "you" | "them"; extra?: string }) => (
-  <div className={`seat ${who}`}><p className="nm">{s.name}</p><p className="for">{s.practice ? "practice opponent" : `counsel for ${s.actsFor}`}</p><p className="count">{s.admissions}</p><p className="unit">{s.admissions === 1 ? "admission" : "admissions"}</p>
+  <div className={`seat ${who}`}><p className="nm">{s.practice ? "Practice" : s.name}</p><p className={s.practice ? "for program" : "for"}>{s.practice ? "a program" : `counsel for ${s.actsFor}`}</p><p className="count">{s.admissions}</p><p className="unit">{s.admissions === 1 ? "admission" : "admissions"}</p>
     {extra ? <p className="own">{extra}</p> : <p className="own">{!s.connected && !s.practice ? "connection lost" : s.finished ? "finished" : ""}</p>}</div>
 );
 
@@ -127,7 +127,7 @@ function Room({ code }: { code: string }) {
   return (
     <>
       <Courtroom refId={code} brief={d.brief} mood={d.mood} turns={d.turns} pending={a.pending} lost={a.lost} refused={a.refused} back={a.back} onAsk={a.ask} onTyping={a.clearRefused} total={d.you.questionsMax}
-        status={<div className="seats"><SeatView s={d.you} who="you" extra={`${d.you.score} points, ${over ? "finished" : `question ${Math.min(d.you.questionsUsed + 1, d.you.questionsMax)} of ${d.you.questionsMax}`}`} />
+        status={<div className="seats"><SeatView s={d.you} who="you" extra={`${pointsText(d.you.score)}, ${over ? "finished" : `question ${Math.min(d.you.questionsUsed + 1, d.you.questionsMax)} of ${d.you.questionsMax}`}`} />
           <div className="clock" data-low={low || undefined}><p>{clockText(clock)}</p><p>{d.you.clockRunning || over ? "left" : "held"}</p></div>
           {them ? <SeatView s={them} who="them" /> : <div className="seat them"><p className="nm">Your friend</p><p className="for">plays later</p></div>}</div>}
         news={<div className="news"><p aria-live="polite" key={d.news?.id}>{d.news?.text ?? (d.reaction && !mute ? `${other}: ${d.reaction.text}` : them ? "Both sides are in court." : "Only you are in court.")}</p></div>}
