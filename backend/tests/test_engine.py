@@ -8,7 +8,7 @@ import yaml
 from chanakya.cases import library, vault
 from chanakya.engine import conduct, draw, gate, guard, meaning, model, witness
 from chanakya.engine.clean import clean
-from chanakya.engine.judge import judge
+from chanakya.engine.judge import _joined, judge
 
 NATURAL = yaml.safe_load((Path(__file__).parent / "natural.yaml").read_text("utf-8"))
 needs_model = pytest.mark.skipif(not meaning.ready(), reason="run scripts/get_word_model.py first")
@@ -112,6 +112,12 @@ async def test_several_topics_get_one_answer():
         "a", ["withdrawal", "inks", "kumar"], (None, "Did you withdraw the money from the bank and who wrote the amount on the note?")
     )
     assert replies[0].text == "Which one are you asking me about?" and replies[0].met == []
+
+
+def test_a_condition_and_its_question_are_one_question():
+    assert not _joined("If the bank was closed on Sunday, why does the entry carry that date?")
+    assert _joined("Did you withdraw the money, and who wrote the amount?")
+    assert _joined("When did you go, and why?")
 
 
 async def test_an_insult_costs_five_and_never_goes_below_zero():

@@ -25,6 +25,14 @@ _ASKS = re.compile(r"\b(who|what|when|where|why|how|which)\b")
 _JOINS = re.compile(r"\?.*\w.*\?|;|\band (you|he|she|did|was|were|is|who|what|when|where|why|how|also)\b|, (and|did|was|were|is|who|what|when|where|why|how)\b")
 
 
+_IF = re.compile(r"^((so|but|and|then|ok(ay)?)[ ,]+)?(if|when|since|as|though|although|because|after|even if|even though)\b([^,?;]*),")
+
+
+def _joined(text: str) -> bool:
+    """Two questions in one. "If the bank was closed, why ...?" is one question: the first part only sets it up."""
+    return bool(_JOINS.search(_IF.sub(r"\5 ", clean(text))))
+
+
 def _three_questions(text: str) -> bool:
     return len(_ASKS.findall(clean(text))) >= 3
 
@@ -75,7 +83,7 @@ async def judge(brief: Brief, which: str, side: HiddenSide, text: str, document:
 
     clue_topics = {topic[r] for r in kept if not r.startswith("put.")}
     if len(clue_topics) > 1:
-        if marked.several if marked else bool(_JOINS.search(clean(text))) or _three_questions(text):
+        if marked.several if marked else _joined(text) or _three_questions(text):
             v.several = True
             steps.append("Several topics in one question. No key counts.")
             return v
