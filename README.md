@@ -16,13 +16,25 @@ The first start needs the internet and takes a few minutes. After that the game 
 
 ## Switch the AI model on
 
+There are two ways. Without either, or when the model does not answer in time, the built-in reader works alone.
+
+**On this computer, no key and no cost.** Install [Ollama](https://ollama.com/download), open it, then run:
+
+```bash
+python start.py ai local
+```
+
+It downloads a small open model once (3.3 GB) and then runs without the internet. Nothing is sent to an outside AI service. To try another model, add its Ollama name: `python start.py ai local qwen3.5:2b`.
+
+**Claude, over the internet.** Run:
+
 ```bash
 python start.py ai
 ```
 
-It asks for a Claude API key, saves it in `.env` on this computer, and compares the game with and without the AI on questions that neither was tuned on. Without a key, or when the AI does not answer, the built-in reader works alone.
+It asks for a Claude API key and saves it in `.env` on this computer. Each question is then sent to Anthropic together with the last few answers and the case text. The hidden truths, the student's name and the score are never sent.
 
-With the AI on, each question is sent to Anthropic together with the last few answers and the case text. The hidden truths, the student's name and the score are never sent.
+Both commands compare the game with and without the AI on questions that neither was tuned on.
 
 ## How it works
 

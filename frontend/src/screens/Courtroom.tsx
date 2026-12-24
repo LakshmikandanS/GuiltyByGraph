@@ -110,7 +110,7 @@ export function Courtroom(p: Props) {
     // the server did not take the text as a question: give it back
     if (p.back) { setDraft((d) => d || p.back!.text); setDoc(brief.documents.find((d) => d.id === p.back!.documentId) ?? null); }
   }, [p.back, brief]);
-  useEffect(() => { setSlow(false); if (!asking) return; const t = setTimeout(() => setSlow(true), 4000); return () => clearTimeout(t); }, [asking]);
+  useEffect(() => { setSlow(false); if (!asking) return; const t = setTimeout(() => setSlow(true), 1200); return () => clearTimeout(t); }, [asking]);
   useLayoutEffect(() => { const b = box.current; if (b) { b.style.height = "0"; b.style.height = Math.min(b.scrollHeight + 2, 132) + "px"; } }, [draft, p.after]);
   useEffect(() => { stage.current?.scrollTo({ top: 0 }); }, [last?.n, asking]);
   useEffect(() => {

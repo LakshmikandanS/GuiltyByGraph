@@ -1,5 +1,6 @@
 """Starts CHANAKYA on this computer: python start.py
-Switches the AI model on and checks it:  python start.py ai
+Switches an AI model on and checks it:  python start.py ai local   (runs on this computer, no key)
+                                        python start.py ai         (Claude, with a key)
 
 The first start sets everything up and needs the internet. After that it runs without it.
 Phones on the same Wi-Fi open the address that is printed.
@@ -9,11 +10,15 @@ from __future__ import annotations
 
 import getpass
 import hashlib
+import json
 import os
 import shutil
 import socket
 import subprocess
 import sys
+import time
+import urllib.error
+import urllib.request
 import venv
 from pathlib import Path
 
@@ -23,6 +28,7 @@ VENV = BACK / ".venv"
 PYTHON = VENV / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 PAGES = BACK / "chanakya" / "static" / "index.html"
 PORT = os.environ.get("PORT", "8000")
+LOCAL_MODEL = "qwen3.5:4b"
 
 
 def run(*command: str | Path, cwd: Path) -> None:
@@ -77,16 +83,66 @@ def ask_for_key() -> None:
     key = getpass.getpass("Key: ").strip()
     if not key.startswith("sk-ant-") or any(c.isspace() for c in key):
         sys.exit("That is not a Claude API key. It begins with sk-ant-. Nothing was saved.")
-    file = ROOT / ".env"
-    lines = file.read_text("utf-8").splitlines() if file.exists() else []
-    lines = [line for line in lines if line.partition("=")[0].strip() != "ANTHROPIC_API_KEY"] + [f"ANTHROPIC_API_KEY={key}"]
-    file.touch(mode=0o600)
-    file.write_text("\n".join(lines) + "\n", "utf-8")
-    os.environ["ANTHROPIC_API_KEY"] = key
+    save("ANTHROPIC_API_KEY", key)
     print("Saved in .env on this computer.")
 
 
+def save(name: str, value: str) -> None:
+    file = ROOT / ".env"
+    lines = file.read_text("utf-8").splitlines() if file.exists() else []
+    lines = [line for line in lines if line.partition("=")[0].strip() != name] + [f"{name}={value}"]
+    file.touch(mode=0o600)
+    file.write_text("\n".join(lines) + "\n", "utf-8")
+    os.environ[name] = value
+
+
+def ollama(path: str, body: dict | None = None, timeout: float = 5):
+    url = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434") + path
+    data = json.dumps(body).encode() if body is not None else None
+    # no proxy: this address is this computer
+    return urllib.request.build_opener(urllib.request.ProxyHandler({})).open(urllib.request.Request(url, data), timeout=timeout)
+
+
+def ollama_answers() -> bool:
+    try:
+        with ollama("/api/version"):
+            return True
+    except OSError:
+        return False
+
+
+def switch_local_ai_on(name: str) -> None:
+    """A model on this computer, run by Ollama. Nothing is sent anywhere after the download."""
+    if not ollama_answers() and shutil.which("ollama"):
+        quiet = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+        subprocess.Popen(["ollama", "serve"], **quiet, **({} if os.name == "nt" else {"start_new_session": True}))
+        for _ in range(20):
+            time.sleep(0.5)
+            if ollama_answers():
+                break
+    if not ollama_answers():
+        sys.exit("Ollama is missing or not open. Get it from https://ollama.com/download, open it, then run this again.")
+    print(f"Fetching {name}. The first time this takes a while ...")
+    try:
+        with ollama("/api/pull", {"model": name}, timeout=600) as lines:
+            shown = -1
+            for line in lines:
+                step = json.loads(line)
+                if "error" in step:
+                    sys.exit(f"The model could not be fetched: {step['error']}")
+                part = int(100 * step.get("completed", 0) / step["total"]) if step.get("total", 0) > 50_000_000 else shown
+                if part // 5 != shown // 5:
+                    shown = part
+                    print(f"  {part}% of {step['total'] / 1e9:.1f} GB", flush=True)
+    except OSError as exc:
+        sys.exit(f"The model could not be fetched: {exc}")
+    save("CHANAKYA_LOCAL_MODEL", name)
+    sys.exit(subprocess.run([str(PYTHON), "scripts/check_ai.py"], cwd=BACK, check=False).returncode)
+
+
 def switch_ai_on() -> None:
+    save("CHANAKYA_LOCAL_MODEL", "")  # Claude takes over from a local model
+    os.environ.pop("CHANAKYA_LOCAL_MODEL", None)
     if not os.environ.get("ANTHROPIC_API_KEY"):
         ask_for_key()
     check = [str(PYTHON), "scripts/check_ai.py"]
@@ -100,17 +156,25 @@ def switch_ai_on() -> None:
 def main() -> None:
     if sys.version_info < (3, 11):
         sys.exit("Python 3.11 or later is needed.")
-    if sys.argv[1:] not in ([], ["ai"]):
-        sys.exit("Use: python start.py   or: python start.py ai")
+    want = sys.argv[1:]
+    if want not in ([], ["ai"]) and not (want[:2] == ["ai", "local"] and len(want) <= 3):
+        sys.exit("Use: python start.py   or: python start.py ai local   or: python start.py ai")
     settings()
     packages()
     if subprocess.run([str(PYTHON), "scripts/get_word_model.py"], cwd=BACK, check=False).returncode:
         print("Going on without the word model. The witness understands fewer ways to ask the same thing.")
-    if sys.argv[1:] == ["ai"]:
+    if want == ["ai"]:
         switch_ai_on()
+    if want:
+        switch_local_ai_on(want[2] if len(want) == 3 else LOCAL_MODEL)
     pages()
     url = os.environ.setdefault("CHANAKYA_URL", f"http://{address()}:{PORT}")
-    ai = "on" if os.environ.get("ANTHROPIC_API_KEY") and os.environ.get("CHANAKYA_OFFLINE") != "1" else "off (switch it on with: python start.py ai)"
+    ai = "off (switch it on with: python start.py ai local)"
+    if os.environ.get("CHANAKYA_OFFLINE") != "1":
+        if local := os.environ.get("CHANAKYA_LOCAL_MODEL"):
+            ai = f"{local}, on this computer" if ollama_answers() else f"{local} waits for Ollama. Open Ollama, then start the game again."
+        elif os.environ.get("ANTHROPIC_API_KEY"):
+            ai = "Claude, over the internet"
     print(f"\n  On this computer:  http://localhost:{PORT}\n  On phones nearby:  {url}\n  Big screen:        http://localhost:{PORT}/stage\n  AI model:          {ai}\n  Stop with Ctrl+C\n", flush=True)
     try:
         run(PYTHON, "-m", "uvicorn", "chanakya.main:app", "--host", "0.0.0.0", "--port", PORT, "--log-level", "warning", cwd=BACK)

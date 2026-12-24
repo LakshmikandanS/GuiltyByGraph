@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 
 from chanakya import db
 from chanakya.api import routes, sockets
-from chanakya.engine import gate, meaning
+from chanakya.engine import gate, meaning, model
 from chanakya.engine.guard import Leak
 from chanakya.play import duels
 
@@ -27,11 +27,12 @@ async def lifespan(_: FastAPI):
     db.connect()
     meaning.ready()
     await gate.close_failing_cases()
-    task = asyncio.create_task(duels.clockwork())
+    tasks = [asyncio.create_task(duels.clockwork()), asyncio.create_task(model.keep_ready())]
     yield
-    task.cancel()
-    with contextlib.suppress(asyncio.CancelledError):
-        await task
+    for task in tasks:
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
 
 
 app = FastAPI(title="CHANAKYA", version="0.2.0", lifespan=lifespan, docs_url=None, redoc_url=None)

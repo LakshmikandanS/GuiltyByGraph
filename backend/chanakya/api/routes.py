@@ -272,4 +272,4 @@ def sample() -> Json:
 @router.get("/demo")
 def demo(request: Request) -> Json:
     r = model.configured()
-    return {"baseUrl": base_url(request), "model": r.name if r else "offline matcher", "modelResting": bool(r) and model.resting(), "wordModel": meaning.ready(), "cases": len(library.briefs())}
+    return {"baseUrl": base_url(request), "model": r.name if r else "offline matcher", "modelLocal": bool(r) and r.local, "modelResting": bool(r) and model.resting(), "wordModel": meaning.ready(), "cases": len(library.briefs())}

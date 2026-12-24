@@ -9,7 +9,7 @@ from typing import Any
 
 from chanakya import db, players
 from chanakya.cases import library, vault
-from chanakya.engine import conduct, draw
+from chanakya.engine import conduct, draw, model
 from chanakya.play import common, results
 from chanakya.play.modes import MODES
 
@@ -44,6 +44,7 @@ def _save(run: Run) -> None:
 
 def _new(player_id: str, mode: str, case_id: str, practice: bool, damaging: list[str] | None = None) -> Run:
     side = vault.side(case_id, "a")
+    model.prepare(library.brief(case_id), {"a": side})
     chosen = damaging or sorted(draw.one(side))
     data = {"state": common.new_state(chosen), "turns": [], "help": [], "starters": 0}
     run_id = db.new_id("r")

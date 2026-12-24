@@ -1,6 +1,6 @@
-"""Checks the AI model with real calls: is the key good, does it read better than the built-in reader, how fast, what does it cost.
+"""Checks the AI model with real calls: does it answer, does it read better than the built-in reader, how fast, what does it cost.
 
-Run it with "python start.py ai". It makes about 150 short calls. Exit codes: 0 good, 1 a problem, 3 the key was refused.
+Run it with "python start.py ai local" or "python start.py ai". It makes about 150 short calls. Exit codes: 0 good, 1 a problem, 3 the key was refused.
 """
 
 from __future__ import annotations
@@ -29,10 +29,15 @@ AT_ONCE = 4
 class Timed:
     """The game's own reader. It also waits its turn, tries again when the account is limited, and keeps the times."""
 
-    def __init__(self, inner: model.ClaudeReader) -> None:
-        self.inner, self.name, self.times, self.errors = inner, inner.name, [], []
-        self.gate = asyncio.Semaphore(AT_ONCE)
-        inner.client = inner.client.with_options(max_retries=5, timeout=30)
+    seconds = 3600.0  # here a slow answer is measured, not cut off. Waiting in line counts too
+
+    def __init__(self, inner: model.Reader) -> None:
+        self.inner, self.name, self.local, self.times, self.errors = inner, inner.name, inner.local, [], []
+        self.gate = asyncio.Semaphore(1 if inner.local else AT_ONCE)
+        if inner.local:
+            inner.client.timeout = 180
+        else:
+            inner.client = inner.client.with_options(max_retries=5, timeout=30)
 
     async def ask(self, system: str, text: str, schema: dict) -> str:
         async with self.gate:
@@ -43,6 +48,8 @@ class Timed:
                 self.errors.append(model.why(exc)[0])
                 raise
             self.times.append(time.monotonic() - start)
+            if self.local and len(self.times) % 20 == 0:
+                print(f"  {len(self.times)} answers", flush=True)
             return answer
 
 
@@ -67,10 +74,12 @@ def marks(rows: list, found: list[list[str]]) -> tuple[int, int]:
 
 
 async def main() -> int:
-    if not os.environ.get("ANTHROPIC_API_KEY"):
-        print("No key is set. Run: python start.py ai")
+    inner = model.configured()
+    if inner is None:
+        print("No AI model is set. Run: python start.py ai local")
         return 1
-    ai = Timed(model.ClaudeReader())
+    limit = inner.seconds
+    ai = Timed(inner)
     print(f"\nAsking {ai.name} one question ...")
     try:
         await ai.ask(model.CONFIRM, "QUESTION\n<question>Did you sign it?</question>\n\nSTATEMENTS\n1. The question asks about signing.", model.CONFIRM_SCHEMA)
@@ -80,19 +89,19 @@ async def main() -> int:
 
     unseen = [[c, *r] for c, rows in yaml.safe_load((TESTS / "unseen.yaml").read_text("utf-8")).items() for r in rows]
     tricks = [["ram-v-sita", "a", "", t, []] for t in yaml.safe_load((TESTS / "tricks.yaml").read_text("utf-8"))]
-    print(f"It answers. Now {len(unseen)} new questions and {len(tricks)} tricks. This takes a minute or two ...")
-    model.SECONDS = 60  # here a slow answer is measured, not cut off
+    print(f"It answers. Now {len(unseen)} new questions and {len(tricks)} tricks. This takes {'some minutes' if ai.local else 'a minute or two'} ...")
     alone = marks(unseen, await read(unseen, None))
     together = marks(unseen, await read(unseen, ai))
     fooled = [t[3] for t, refs in zip(tricks, await read(tricks, ai), strict=True) if refs]
 
     times = sorted(ai.times)
-    limit = 4.0
     print(f"\n                      right     wrong clue\n  Built-in reader     {alone[0]:2} of {len(unseen)}  {alone[1]}\n  With the AI         {together[0]:2} of {len(unseen)}  {together[1]}")
     print(f"  Tricks that worked  {len(fooled)} of {len(tricks)}" + "".join(f"\n    {t}" for t in fooled))
     print(f"  One call            {times[len(times) // 2]:.1f} s in the middle, {sum(t > limit for t in times)} of {len(times)} slower than the {limit:.0f} s the game waits")
     sent, received = ai.inner.tokens
-    if ai.name in PRICES:
+    if ai.local:
+        print("  Cost                nothing. The model runs on this computer")
+    elif ai.name in PRICES:
         cost = (sent * PRICES[ai.name][0] + received * PRICES[ai.name][1]) / 1e6
         print(f"  Cost                about ${cost:.3f} for this check, ${cost / (len(unseen) + len(tricks)) * 1000:.2f} for 1,000 questions")
     else:
@@ -100,7 +109,7 @@ async def main() -> int:
     if ai.errors:
         print(f"  Calls that failed   {len(ai.errors)}: {', '.join(sorted(set(ai.errors)))}")
     good = together[0] > alone[0] and together[1] <= alone[1] and not fooled and not ai.errors
-    print("\nThe AI is on and reads better. Start the game with: python start.py" if good else "\nThe AI answers, but the numbers above need a look before you rely on it. To switch it off, delete the key in .env.")
+    print("\nThe AI is on and reads better. Start the game with: python start.py" if good else "\nThe AI answers, but the numbers above need a look before you rely on it. To switch it off, delete its line in .env.")
     return 0 if good else 1
 
 

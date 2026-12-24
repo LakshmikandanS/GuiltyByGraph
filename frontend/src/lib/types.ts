@@ -337,4 +337,4 @@ export interface OpenCase {
 }
 
 /** GET /api/demo. Is the show set up? */
-export interface DemoInfo { baseUrl: string; model: string; modelResting?: boolean; wordModel: boolean; cases: number }
+export interface DemoInfo { baseUrl: string; model: string; modelLocal?: boolean; modelResting?: boolean; wordModel: boolean; cases: number }

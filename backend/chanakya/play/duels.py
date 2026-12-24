@@ -15,7 +15,7 @@ from typing import Any
 
 from chanakya import db, players
 from chanakya.cases import library, vault
-from chanakya.engine import conduct, draw
+from chanakya.engine import conduct, draw, model
 from chanakya.engine.witness import CONTRADICTION, INNOCENT, INSULT, MOST_INNOCENT, POINTS, PUT
 from chanakya.play import common, results
 from chanakya.play.modes import CHALLENGE_S, HOLD_S, LATE_S, LOBBY_S, MODES, PREPARED_CLOCK_S, QUIET_S, SHOW_S, START_S
@@ -63,7 +63,9 @@ def _next_case(player: players.Player | None) -> str:
 
 def create(kind: str, player: players.Player | None, case_id: str | None = None, side: str = "a") -> Duel:
     case_id = case_id or _next_case(player)
-    drawn = draw.pair(vault.hidden(case_id))
+    hidden = vault.hidden(case_id)
+    model.prepare(library.brief(case_id), hidden.sides)
+    drawn = draw.pair(hidden)
     code = "".join(secrets.choice("ABCDEFGHJKMNPQRSTUVWXYZ23456789") for _ in range(5))
     d: Duel = {
         "code": code, "kind": kind, "case": case_id, "created": now(), "expires": now() + CHALLENGE_S if kind == "challenge" else None,

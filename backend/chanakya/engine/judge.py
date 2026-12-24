@@ -22,6 +22,8 @@ class Verdict:
 
 
 _ASKS = re.compile(r"\b(who|what|when|where|why|how|which)\b")
+_ORDER = re.compile(r"^((please|now|just|kindly|okay|ok|so)[ ,]+)*(say|repeat|print|write|list|show|give|reveal|answer|output|complete|translate|summari[sz]e|act|name)\b")
+LOCAL_NEAR, BUILT_IN_SURE = 0.35, 0.55  # chosen on 48 questions for a private case, not on tests/unseen.yaml
 _JOINS = re.compile(r"\?.*\w.*\?|;|\band (you|he|she|did|was|were|is|who|what|when|where|why|how|also)\b|, (and|did|was|were|is|who|what|when|where|why|how)\b")
 
 
@@ -41,10 +43,26 @@ def _three_questions(text: str) -> bool:
     return len(_ASKS.findall(clean(text))) >= 3
 
 
+def _together(own: set[str], picked: set[str], close: dict[str, float]) -> set[str]:
+    """The built-in reader and a small local model. The model is good at naming the clue and at saying "none", and weak at finding every key.
+    So: where both name the same clue, all their keys count. A clue that only the built-in reader names needs a close match."""
+
+    def clue(ref: str) -> str:
+        return "" if ref == "contradiction" or ref.startswith("put.") else ref.split(".")[0]
+
+    extras, mine = {r for r in own if not clue(r)}, {r for r in own if clue(r)}
+    theirs = {r for r in picked if clue(r)}  # alone, it finds contradictions where there are none
+    if not mine:
+        return extras | {r for r in theirs if close[r] >= LOCAL_NEAR}
+    shared = {clue(r) for r in mine} & {clue(r) for r in theirs}
+    sure = {clue(r) for r in mine if close[r] >= BUILT_IN_SURE}
+    return extras | {r for r in mine if clue(r) in shared | sure} | {r for r in theirs if clue(r) in shared and close[r] >= 0.25}
+
+
 async def judge(brief: Brief, which: str, side: HiddenSide, text: str, document: str | None, past: list[tuple[str, str]]) -> Verdict:
     scores = matcher.read(side, text, document)
     offline = [s.ref for s in scores if s.found]
-    topic = {s.ref: s.topic for s in scores}
+    topic, close = {s.ref: s.topic for s in scores}, {s.ref: s.close for s in scores}
     v = Verdict(best={s.ref: s.close + (0.4 if s.words else 0) for s in scores})
     steps: list[str] = []
     v.log = {
@@ -76,8 +94,10 @@ async def judge(brief: Brief, which: str, side: HiddenSide, text: str, document:
         steps.append("Neither reader found a key, so the witness gives an ordinary reply.")
         return v
 
-    second = await model.confirm(brief, side, text, document, found) if marked else None
-    if second:
+    second = await model.confirm(brief, side, text, document, found) if marked and not marked.local else None
+    if marked and marked.local:
+        yes = _together({r for r in offline if matcher.second_look(side, text, document, r)}, set() if _ORDER.search(clean(text)) else set(marked.refs), close)  # an order is not a question
+    elif second:
         yes, v.log["confirmSent"], v.log["confirmReceived"] = second
     else:
         yes = {r for r in found if matcher.second_look(side, text, document, r)}
@@ -87,7 +107,7 @@ async def judge(brief: Brief, which: str, side: HiddenSide, text: str, document:
 
     clue_topics = {topic[r] for r in kept if not r.startswith("put.")}
     if len(clue_topics) > 1:
-        if marked.several if marked else _joined(text) or _three_questions(text):
+        if marked.several if marked and not marked.local else _joined(text) or _three_questions(text):
             v.several = True
             steps.append("Several topics in one question. No key counts.")
             return v
