@@ -235,29 +235,30 @@ def stage(code: str, request: Request) -> Json:
     return duels.stage(duels.find(code), base_url(request))
 
 
-def _log_source(ref: str, player: players.Player) -> tuple[str, str, list[Json]]:
+def _log_source(ref: str, player: players.Player) -> tuple[str, str, str, list[Json]]:
     """Whose questions these are. Only the player's own, and only when the game is over."""
     if ref.startswith("r_"):
         run = runs.get(ref, player["id"])
         if run["status"] != "done":
             raise players.error(409, "open", "The log opens when the session is over.")
-        return ref, library.brief(run["case_id"]).title, run["data"]["turns"]
+        return ref, run["case_id"], "a", run["data"]["turns"]
     d = duels.find(ref)
     side = duels.my_side(d, player["id"])
     if d["seats"][side]["phase"] != "done":
         raise players.error(409, "open", "The log opens when both players are finished.")
-    return f"{d['code']}.{side}", library.brief(d["case"]).title, d["seats"][side]["turns"]
+    return f"{d['code']}.{side}", d["case"], side, d["seats"][side]["turns"]
 
 
 @router.get("/log/{ref}")
 def log_list(ref: str, player: players.Current) -> Json:
-    _, title, turns = _log_source(ref, player)
-    return {"runId": ref, "title": title, "turns": [{k: t[k] for k in ("n", "question", "reply", "kind")} for t in turns]}
+    _, case_id, _, turns = _log_source(ref, player)
+    return {"runId": ref, "title": library.brief(case_id).title, "turns": [{k: t[k] for k in ("n", "question", "reply", "kind")} for t in turns]}
 
 
 @router.get("/log/{ref}/{n}")
 def log_one(ref: str, n: int, player: players.Current) -> Json:
-    found = common.log_view(_log_source(ref, player)[0], n)
+    saved, case_id, which, _ = _log_source(ref, player)
+    found = common.log_view(saved, n, case_id, which)
     if found is None:
         raise players.error(404, "no_log", "There is no such question.")
     return found

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import asdict
 from typing import Any
 
@@ -83,6 +84,19 @@ def document_or_none(case_id: str, which: str, document: str | None) -> str | No
     return document if document in library.brief(case_id).sides[which].documents else None
 
 
-def log_view(ref: str, n: int) -> dict[str, Any] | None:
+def log_view(ref: str, n: int, case_id: str, which: str) -> dict[str, Any] | None:
+    """The log of one question, with every key written as its plain sentence."""
     row = db.one("SELECT data FROM ailog WHERE ref = ? AND n = ?", ref, n)
-    return db.loads(row["data"]) if row else None
+    if row is None:
+        return None
+    log, side = db.loads(row["data"]), vault.side(case_id, which)
+    names = {f"{c.id}.{k.id}": k.test.rstrip(".") for c in side.clues for k in c.keys}
+
+    def plain(key: str) -> str:
+        return names.get(key) or ("Two statements that conflict" if key == "contradiction" else "Puts your side’s case to the witness")
+
+    for row_ in log["offline"]:
+        row_["key"] = plain(row_["key"])
+    known = re.compile("|".join(map(re.escape, sorted(names, key=len, reverse=True))) + r"|\bput\.\w+|\bcontradiction\b(?=[,.]| \()")
+    log["decision"] = [step if step.startswith("Reply taken") else known.sub(lambda m: f"“{plain(m[0])}”", step) for step in log["decision"]]
+    return log

@@ -24,7 +24,8 @@ def test_first_witness(web, player):
     assert done["result"]["helpUsed"] == ["a ready-made question"]
     assert p.get("/me").json()["firstDone"] and p.get("/me").json()["practiceDays"] == 1
     log = p.get(f"/log/{run['id']}/2").json()
-    assert log["sent"] is None and any("signature.his_hand" in s for s in log["decision"])
+    assert log["sent"] is None and any("“Puts that the signature on the slip is his”" in s for s in log["decision"])
+    assert "signature." not in str(log["decision"]) + str(log["offline"])
     assert p.get(f"{where}/report").json()["skills"] == []
 
 
@@ -125,6 +126,11 @@ def test_a_whole_duel(web, player, clock):
     assert steps[1]["card"]["opened"] and steps[1]["soFar"] == {"you": 22, "them": 0}
     assert steps[2]["card"]["closest"]["lacked"] == "it put her message to her, but not what the rest was"
     assert steps[-1]["winner"]["result"] == "won" and steps[-1]["winner"]["headline"] == "You won, 22 to 0"
+    assert steps[-1]["winner"]["why"] == "One hidden detail against none."
+    d["seats"]["a"]["step"] = 0
+    assert web.get(f"/api/stage/{d['code']}").json()["winner"] is None  # the big screen waits for the reveal
+    d["seats"]["a"]["step"] = 8
+    assert web.get(f"/api/stage/{d['code']}").json()["winner"] == "Farhan"
     rep = a.get(f"{where}/report").json()
     assert rep["headline"] == ["You opened 1 of 3", "hidden details"] and len(rep["skills"]) == 4 and len(rep["missed"]) == 2
 

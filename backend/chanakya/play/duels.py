@@ -27,6 +27,7 @@ db.register("CREATE TABLE IF NOT EXISTS seats (code TEXT NOT NULL, player_id TEX
 Duel = dict[str, Any]
 Seat = dict[str, Any]
 QUICK = MODES["quick"]
+LAST_STEP = 8  # count, extras, six cards, winner
 REACTIONS = ["Well asked.", "Objection!", "I did not see that coming.", "Good luck.", "Nerves of steel.", "The court is amused."]
 _live: dict[str, Duel] = {}
 _locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
@@ -386,7 +387,7 @@ def winner(d: Duel) -> tuple[str | None, str]:
         return other(gone), f"{seat['name']} {'gave up' if seat['gave_up'] else 'asked no question'}."
     sa, sb = a["state"]["score"], b["state"]["score"]
     if sa != sb:
-        return ("a" if sa > sb else "b"), "More points."
+        return ("a", _why(d, "a")) if sa > sb else ("b", _why(d, "b"))
     da, db_ = (sum(POINTS[vault.side(d["case"], s).clue(c).level] for c in d["seats"][s]["state"]["opened"]) for s in ("a", "b"))
     if da != db_:
         return ("a" if da > db_ else "b"), "Equal points, but more of them came from hidden details."
@@ -394,6 +395,18 @@ def winner(d: Duel) -> tuple[str | None, str]:
     if qa != qb:
         return ("a" if qa < qb else "b"), "Equal points, but reached with fewer questions."
     return None, "Equal points, equal details, equal questions."
+
+
+def _why(d: Duel, won: str) -> str:
+    """Where the difference in points came from."""
+    mine, theirs = (d["seats"][s]["state"]["opened"] for s in (won, other(won)))
+    if len(mine) > len(theirs):
+        count = {1: "One hidden detail", 2: "Two hidden details", 3: "All three hidden details"}[len(mine)]
+        return f"{count} against {['none', 'one', 'two'][len(theirs)]}."
+    points = [sum(POINTS[vault.side(d["case"], s).clue(c).level] for c in d["seats"][s]["state"]["opened"]) for s in (won, other(won))]
+    if points[0] > points[1]:
+        return "The details opened were harder to find." if len(mine) == len(theirs) else "Fewer details, but harder ones."
+    return "The small points made the difference."
 
 
 def _questions_to_score(seat: Seat) -> int:
@@ -467,7 +480,7 @@ def _winner_view(d: Duel, side: str, mine: list[Any], you: dict[str, Any], them:
 
 def reveal_next(d: Duel, side: str) -> dict[str, Any]:
     reveal(d, side)
-    d["seats"][side]["step"] = min(d["seats"][side]["step"] + 1, 8)
+    d["seats"][side]["step"] = min(d["seats"][side]["step"] + 1, LAST_STEP)
     save(d)
     return reveal(d, side)
 
@@ -536,7 +549,8 @@ def stage(d: Duel, base_url: str) -> dict[str, Any]:
         })  # fmt: skip
     phases = {s["phase"] for s in d["seats"].values()}
     phase = "questioning" if "questioning" in phases else d["seats"]["a"]["phase"]
-    won, _ = winner(d) if phase == "done" else (None, "")
+    told = phase == "done" and any(s["step"] >= LAST_STEP for s in d["seats"].values())  # not before a player has seen it
+    won, _ = winner(d) if told else (None, "")
     ends = d["seats"]["a"]["ends"]
     return {
         "code": d["code"], "title": b.title, "phase": phase, "serverNow": int(t * 1000), "phaseEndsAt": int(ends * 1000) if ends else None,

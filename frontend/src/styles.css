@@ -317,3 +317,4 @@ pre{margin:0;padding:.9rem;max-height:30rem;overflow:auto;background:var(--sheet
 @media (max-width:67.99rem) and (min-width:21.41rem){.rv-other .btn{position:sticky;bottom:max(.9rem,env(safe-area-inset-bottom));box-shadow:0 0 0 .6rem var(--dark),0 1rem 0 .6rem var(--dark)}}
 @media (max-width:23.4rem) and (min-width:21.41rem){.rv-stage .portrait{right:-9.75rem;bottom:-8.5rem;width:27rem}.rv-stage>div:last-child{max-width:10.5rem}.head{font-size:2.25rem;line-height:2.2rem}}
 .split .line{white-space:nowrap}
+.seats:has(.program) .seat .for{display:block}
