@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any
 
 from chanakya.cases import library, vault
@@ -52,28 +53,67 @@ def run_result(case_id: str, damaging: list[str], turns: list[Turn], title: str,
     }  # fmt: skip
 
 
-def report(case_id: str, which: str, damaging: list[str], turns: list[Turn], headline: list[str], help_used: list[str]) -> dict[str, Any]:
-    side = vault.side(case_id, which)
-    opened = {m.split(".")[0] for t in turns if t["kind"] == "opened" for m in t["met"] if "." in m and not m.startswith("put.")}
-    rows, change, few = [], None, None
-    asked = [t for t in turns if t["kind"] != "court"]
+@dataclass(frozen=True)
+class Part:
+    """The questions to one witness. ref names them in the log and when one is written again."""
+
+    ref: str
+    case_id: str
+    which: str
+    damaging: list[str]
+    turns: list[Turn]
+
+
+def _weak(asked: list[tuple[Part, Turn]], several: bool) -> list[dict[str, Any]]:
+    """Up to two questions worth writing again: the last weak one in the skill that failed most, then the weakest of the others."""
+    def view(part: Part, t: Turn, sid: str) -> dict[str, Any]:
+        to = library.brief(part.case_id).sides[part.which].witness.name if several else None
+        return {"ref": part.ref, "n": t["n"], "to": to, "title": skills.CHANGE[sid], "question": t["question"], "why": skills.WHY[sid]}
+
+    order = [s[0] for s in sorted(skills.SKILLS, key=lambda s: sum(t["skills"][s[0]] for _, t in asked))]
+    failed = {id(t): [s for s in order if not t["skills"][s]] for _, t in asked}
+    first = next(((p, t, s) for s in order for p, t in reversed(asked) if s in failed[id(t)]), None)
+    if first is None:
+        return []
+    others = [(p, t) for p, t in asked if t is not first[1] and failed[id(t)] and t["question"] != first[1]["question"]]
+    second = max(reversed(others), key=lambda x: len(failed[id(x[1])]), default=None)
+    return [view(*first)] + ([view(*second, failed[id(second[1])][0])] if second else [])
+
+
+def report(title: str, parts: list[Part], headline: list[str], help_used: list[str]) -> dict[str, Any]:
+    turns = [t for p in parts for t in p.turns]
+    asked = [(p, t) for p in parts for t in p.turns if t["kind"] != "court"]
+    rows, few = [], None
     if len(asked) < 8:
         few = f"Counts appear after eight questions. You asked {len(asked)}."
     else:
         for sid, label, meaning in skills.SKILLS:
-            flags = [t["skills"][sid] for t in asked]
+            flags = [t["skills"][sid] for _, t in asked]
             rows.append({"id": sid, "label": label, "n": sum(flags), "of": len(flags), "meaning": meaning, "marks": flags})
-    for sid, *_ in sorted(skills.SKILLS, key=lambda s: sum(t["skills"][s[0]] for t in asked)):
-        weak = [t for t in asked if not t["skills"][sid]]
-        if weak:
-            t = weak[-1]
-            change = {"title": skills.CHANGE[sid], "n": t["n"], "question": t["question"], "why": skills.WHY[sid]}
-            break
-    missed = [{"name": c.name, "truth": c.damaging.text, "clue": c.clue} for c in side.clues if c.id in damaging and c.id not in opened]
+    missed = []
+    for p in parts:
+        opened = {m.split(".")[0] for t in p.turns if t["kind"] == "opened" for m in t["met"] if "." in m and not m.startswith("put.")}
+        missed += [{"name": c.name, "truth": c.damaging.text, "clue": c.clue} for c in vault.side(p.case_id, p.which).clues if c.id in p.damaging and c.id not in opened]
+    sample = all(library.brief(p.case_id).open for p in parts)
     return {
-        "title": f"{library.brief(case_id).title}{', sample case' if library.brief(case_id).open else ''}", "headline": headline, "marks": marks(turns),
-        "skills": rows, "tooFew": few, "change": change, "missed": missed, "help": help_used, "notice": NOTICE,
+        "title": f"{title}{', sample case' if sample else ''}", "headline": headline, "marks": marks(turns),
+        "skills": rows, "tooFew": few, "weak": _weak(asked, len(parts) > 1), "missed": missed, "help": help_used, "notice": NOTICE,
     }  # fmt: skip
+
+
+def opened_list(parts: list[Part]) -> list[dict[str, Any]]:
+    """The details that came out, each with the question that opened it."""
+    out = []
+    for p in parts:
+        name = library.brief(p.case_id).sides[p.which].witness.name
+        for t in p.turns:
+            if t["kind"] == "opened" and t["opened"]:
+                out.append({"name": t["opened"]["name"], "witness": name, "truth": t["reply"], "n": t["n"], "question": t["question"]})
+    return out
+
+
+def clue_level(case_id: str, which: str, clue: str) -> str:
+    return vault.side(case_id, which).clue(clue).level
 
 
 def damaging_in_order(case_id: str, which: str, damaging: list[str]) -> list[Clue]:

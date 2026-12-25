@@ -1,0 +1,11 @@
+# A Solo Case: one student, every witness who speaks against the side they act for. The witnesses come from the case folders.
+id: solo-ram-v-sita
+title: Ram v. Sita, the whole case
+status: "Draft. A law professor has not approved it yet."
+questions: 30
+minutes: 25 to 45 minutes
+witnesses:
+  - {case: ram-v-sita, side: a}
+  - {case: meena-books, side: a}
+same:            # truths that must agree: both are damaging or both are innocent
+  - [0.daybook, 1.entry]

@@ -7,6 +7,7 @@ import { useLoad, useTitle } from "../lib/hooks";
 import { Card } from "../ui/Card";
 import { Notice, Waiting } from "../ui/bits";
 import { First } from "./Run";
+import { list } from "./Solo";
 
 export function Front() {
   const [has] = useState(() => !!token.get());
@@ -40,12 +41,16 @@ function CauseList() {
           <ol>
             {waiting.map((m) => <li key={m.code}><Link to={`/d/${m.code}`}><span className="num">{++n}</span><b>{m.title}</b><span className="r"><u>{m.action}</u><small>{m.state}</small></span></Link></li>)}
             <li><Link to="/duel/new"><span className="num">{++n}</span><b>A duel</b><span className="r"><u>Find an opponent</u></span></Link></li>
+            {h.solos.map((s) => { const live = s.run?.status === "open"; return <li key={s.id}><Link to={live ? `/solo/${s.run!.id}` : "/solo"}><span className="num">{++n}</span><b>{s.title}</b><span className="r"><u>{live ? "Go on" : "Open"}</u><small>{live ? `${s.run!.used} of ${s.questions} asked, ${s.run!.daysLeft} ${s.run!.daysLeft === 1 ? "day" : "days"} left` : `with ${list(s.witnesses.map((w) => w.name))}`}</small></span></Link></li>; })}
+            <li><Link to="/path"><span className="num">{++n}</span><b>Skill Path: {h.path.title}</b><span className="r"><u>{h.path.passed ? "Look" : "Learn"}</u><small>{h.path.passed ? "unit passed" : `${h.path.lessons.filter((l) => l.done).length} of ${h.path.lessons.length} done`}</small></span></Link></li>
+            <li><Link to="/class"><span className="num">{++n}</span><b>A class</b><span className="r"><u>Join or open</u></span></Link></li>
             {!me.firstDone && <li><button type="button" onClick={async () => go(`/run/${(await api.newRun("first")).id}`)}><span className="num">{++n}</span><b>Your first witness</b><span className="r"><u>Begin</u></span></button></li>}
             <li><Link to="/sample"><span className="num">{++n}</span><b>The open sample case</b><span className="r"><u>Read it all</u><small>with its hidden file</small></span></Link></li>
           </ol>
           {h.past.length > 0 && <><h2 className="sub">Decided</h2><ol className="past">{h.past.map((p) => <li key={p.code}><Link to={`/d/${p.code}/reveal`}><b>{p.title}</b><span className="r">{p.line}</span></Link></li>)}</ol></>}
         </section>
       </div>
+      <p className="links"><Link className="line" to="/how">How it works</Link></p>
       <Notice />
     </main>
   );

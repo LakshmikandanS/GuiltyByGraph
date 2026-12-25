@@ -35,7 +35,7 @@ export interface Pending extends AskBody { after: number; at: number }
  * One question at a time. It is written to this phone before it is sent, sent again with the same key until the
  * server has answered it, and only then forgotten.
  */
-export function useAsk<V extends { turns: { n: number }[] }>(ref: string, send: (b: AskBody) => Promise<AskResult<V>>, onView: (v: V) => void) {
+export function useAsk<V>(ref: string, send: (b: AskBody) => Promise<AskResult<V>>, onView: (v: V) => void) {
   const slot = "ask." + ref;
   const [pending, setPending] = useState<Pending | null>(() => { try { return JSON.parse(store.read(slot) ?? "null"); } catch { return null; } });
   const [refused, setRefused] = useState<string | null>(null), [lost, setLost] = useState(false), [back, setBack] = useState<Pending | null>(null);
@@ -71,6 +71,26 @@ export function useAsk<V extends { turns: { n: number }[] }>(ref: string, send: 
     setRefused(null); setBack(null); setPending(p);
   }, [slot]);
   return { pending, ask, refused, clearRefused: () => setRefused(null), lost, back };
+}
+
+/** Asks again and again, never two at a time, until `over` says that nothing will change any more. */
+export function usePoll<T extends { serverNow: number }>(load: () => Promise<T>, ms: number, over: (d: T) => boolean, deps: unknown[]) {
+  const [data, set] = useState<T | null>(null), [error, setError] = useState<Failure | null>(null), latest = useRef(0);
+  const accept = useCallback((d: T) => { if (d.serverNow >= latest.current) { latest.current = d.serverNow; set(d); setError(null); } }, []);
+  useEffect(() => {
+    let live = true, timer = 0;
+    latest.current = 0;
+    const go = async () => {
+      let next = ms * (0.85 + Math.random() * 0.3); // a full class must not ask in the same moment
+      try { const d = await load(); if (!live) return; accept(d); if (over(d)) return; }
+      catch (e) { if (!live) return; if (e instanceof Failure) { setError(e); if (!e.retry) return; } next = 2000; }
+      timer = window.setTimeout(go, next);
+    };
+    void go();
+    return () => { live = false; clearTimeout(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+  return { data, error, accept };
 }
 
 /** Seconds that count down from a server time, never from the phone's own clock. */

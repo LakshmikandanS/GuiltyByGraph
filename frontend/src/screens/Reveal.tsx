@@ -5,7 +5,7 @@ import { OneMark } from "../art/Strokes";
 import { api, Failure } from "../lib/api";
 import { useLoad, useTitle } from "../lib/hooks";
 import type { Reveal } from "../lib/types";
-import { Emph, Notice, Top, Waiting, docPicture, pointsText } from "../ui/bits";
+import { Earned, Emph, Notice, Top, Waiting, docPicture, pointsText } from "../ui/bits";
 import { ReportView } from "./Report";
 
 export function RevealPage() {
@@ -26,6 +26,7 @@ export function RevealPage() {
         <h1 className="huge-title">{w.headline}</h1>
         <div className="final"><p className="you"><b>{r.you.points}</b>{r.you.name}</p><p className="them"><b>{r.them.points}</b>{r.them.name}</p></div>
         {w.detail && <p className="lead-p">Best detail: {w.detail}</p>}<p>{w.why}</p>
+        <Earned e={w.earned} />
         {w.tryNow && <section className="rule thick"><p>Try it now</p><h2 className="huge">{w.tryNow.clue}</h2><p className="quiet">Two questions that would have opened it. Say them aloud once.</p><ol className="try">{w.tryNow.questions.map((q) => <li key={q} className="q">{q}</li>)}</ol></section>}
         {oops}
         {w.rematch ? <button type="button" className="btn wide" onClick={rematch}>Again, with the sides swapped</button> : <Link className="btn wide" to="/duel/new">Another duel</Link>}

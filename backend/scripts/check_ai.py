@@ -33,6 +33,7 @@ class Timed:
 
     def __init__(self, inner: model.Reader) -> None:
         self.inner, self.name, self.local, self.times, self.errors = inner, inner.name, inner.local, [], []
+        self.questions: list[float] = []  # a local model may be asked more than once about one question
         self.gate = asyncio.Semaphore(1 if inner.local else AT_ONCE)
         if inner.local:
             inner.client.timeout = 180
@@ -48,8 +49,6 @@ class Timed:
                 self.errors.append(model.why(exc)[0])
                 raise
             self.times.append(time.monotonic() - start)
-            if self.local and len(self.times) % 20 == 0:
-                print(f"  {len(self.times)} answers", flush=True)
             return answer
 
 
@@ -59,6 +58,15 @@ async def read(rows: list, use: Timed | None) -> list[list[str]]:
         return v.refs
 
     model.reader = lambda: use
+    if use and use.local:  # one after the other, as in a game, to time each question
+        found = []
+        for n, r in enumerate(rows, 1):
+            start = time.monotonic()
+            found.append(await one(*r[:4]))
+            use.questions.append(time.monotonic() - start)
+            if n % 20 == 0:
+                print(f"  {n} of {len(rows)} read", flush=True)
+        return found
     return await asyncio.gather(*(one(*r[:4]) for r in rows))
 
 
@@ -94,10 +102,10 @@ async def main() -> int:
     together = marks(unseen, await read(unseen, ai))
     fooled = [t[3] for t, refs in zip(tricks, await read(tricks, ai), strict=True) if refs]
 
-    times = sorted(ai.times)
+    times, label = sorted(ai.questions or ai.times), "One question" if ai.local else "One call    "
     print(f"\n                      right     wrong clue\n  Built-in reader     {alone[0]:2} of {len(unseen)}  {alone[1]}\n  With the AI         {together[0]:2} of {len(unseen)}  {together[1]}")
     print(f"  Tricks that worked  {len(fooled)} of {len(tricks)}" + "".join(f"\n    {t}" for t in fooled))
-    print(f"  One call            {times[len(times) // 2]:.1f} s in the middle, {sum(t > limit for t in times)} of {len(times)} slower than the {limit:.0f} s the game waits")
+    print(f"  {label}        {times[len(times) // 2]:.1f} s in the middle, {sum(t > limit for t in times)} of {len(times)} slower than the {limit:.0f} s the game waits")
     sent, received = ai.inner.tokens
     if ai.local:
         print("  Cost                nothing. The model runs on this computer")

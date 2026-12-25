@@ -1,0 +1,221 @@
+# Skill Path, unit 1. Practice material only: none of these people or papers appear in a match.
+# Each exercise has exactly one pair of statements that cannot both be true. "pair" counts from 1 and never leaves the server before the answer.
+id: brief
+title: Know the brief
+about: Find the two statements that cannot both be true. That is where a cross-examination begins.
+lessons:
+  - id: one-witness
+    title: One witness, two statements
+    about: Both statements come from the same person.
+    example:
+      lines:
+        - [Lakshmi, "I live alone in the flat."]
+        - [Lakshmi, "I was out of town from Monday to Thursday."]
+        - [Lakshmi, "My son, who lives with me, paid the milkman."]
+        - [Lakshmi, "The lock was changed in June."]
+      pair: [1, 3]
+      why: She cannot live alone and also have a son who lives with her. The other two lines can both be true with either.
+    items:
+      - lines:
+          - [Watchman, "I sat at the main gate all night and did not leave it."]
+          - [Watchman, "There is one lamp at the gate."]
+          - [Watchman, "At two o’clock I was at the pump behind the building, and I heard a noise there."]
+          - [Watchman, "I have worked here for three years."]
+        pair: [1, 3]
+        why: He cannot stay at the gate all night and be at the pump at two.
+      - lines:
+          - [Tenant, "The house has two rooms."]
+          - [Tenant, "I have never had a bank account."]
+          - [Tenant, "The owner lives upstairs."]
+          - [Tenant, "I paid the rent each month from my bank account."]
+        pair: [2, 4]
+        why: Rent cannot come from a bank account that never existed.
+      - lines:
+          - [Driver, "I was driving home from work."]
+          - [Driver, "There was no other vehicle on the road."]
+          - [Driver, "A bus was overtaking me when I braked."]
+          - [Driver, "It was not raining."]
+        pair: [2, 3]
+        why: An overtaking bus is another vehicle on the road.
+      - lines:
+          - [Shop owner, "Nobody but me has a key to the cash box."]
+          - [Shop owner, "The shop closes at nine."]
+          - [Shop owner, "I have two assistants."]
+          - [Shop owner, "My nephew opened the cash box that evening with his own key."]
+        pair: [1, 4]
+        why: If the nephew has his own key, the owner is not the only one with a key.
+      - lines:
+          - [Buyer, "I paid by cheque."]
+          - [Buyer, "I rode the scooter twice round the ground before I paid."]
+          - [Buyer, "The scooter is blue."]
+          - [Buyer, "I never saw the scooter until after I had paid for it."]
+        pair: [2, 4]
+        why: Someone who rode it before paying had seen it before paying.
+      - lines:
+          - [Nurse, "Nurse Devi and I gave the ten o’clock medicines together."]
+          - [Nurse, "I was the only nurse on duty in the ward that night."]
+          - [Nurse, "The ward has twelve beds."]
+          - [Nurse, "The doctor came at eleven."]
+        pair: [1, 2]
+        why: If Nurse Devi gave medicines with her, she was not the only nurse there.
+  - id: the-paper
+    title: The statement against the paper
+    about: Some lines are sworn. Others stand on a document. Look for the paper that will not agree.
+    example:
+      lines:
+        - [Sworn statement, "I posted the notice on 3 May."]
+        - [Sworn statement, "I sent it to her house."]
+        - ["Postal receipt for the notice", "Date of posting: 9 May."]
+        - ["Envelope", "Addressed to her house."]
+      pair: [1, 3]
+      why: The receipt puts the posting six days later than the sworn date. The envelope agrees with the second line.
+    items:
+      - lines:
+          - [Sworn statement, "I delivered all forty chairs that day."]
+          - [Sworn statement, "The hall has a back door."]
+          - ["Bill", "Forty chairs ordered, at ₹450 each."]
+          - ["Delivery slip, the same day", "32 chairs received. Eight to follow."]
+        pair: [1, 4]
+        why: The slip shows 32 chairs that day, not forty. The bill speaks only of what was ordered.
+      - lines:
+          - [Sworn statement, "I earn my living as a painter."]
+          - ["Cheque signed by him", "Drawn on his own account at City Bank."]
+          - [Sworn statement, "I have never had an account at City Bank."]
+          - ["Shop bill", "Paint brushes, ₹600."]
+        pair: [2, 3]
+        why: A cheque on his own account at City Bank needs an account at City Bank.
+      - lines:
+          - [Sworn statement, "I let the house for ₹9,000 a month."]
+          - [Sworn statement, "I knew of no leak in the roof when I let the house."]
+          - ["Rent agreement", "₹9,000 a month."]
+          - ["Her message, a week before the letting", "“Put a bucket under the roof leak till the tenant comes.”"]
+        pair: [2, 4]
+        why: Her own message, a week earlier, speaks of the leak.
+      - lines:
+          - ["Messages with the secretary", "“Meeting moved to Sunday.” His reply: “Noted, thanks.”"]
+          - [Sworn statement, "I am a member of the housing society."]
+          - [Sworn statement, "Nobody told me that the meeting had been moved."]
+          - ["List of members", "His name, flat 12."]
+        pair: [1, 3]
+        why: His reply shows that he was told. The list agrees that he is a member.
+      - lines:
+          - [Sworn statement, "I worked in the packing section."]
+          - ["Identity card", "Packing section."]
+          - [Sworn statement, "I left the company in March and did not go back."]
+          - ["Attendance book, April of that year", "His signature on every working day."]
+        pair: [3, 4]
+        why: He cannot sign in for work in April if he left in March and did not go back.
+      - lines:
+          - ["Note of the vet, the morning of the sale", "Four of the six goats have fever."]
+          - [Sworn statement, "I sold her six goats."]
+          - ["Receipt", "Six goats, ₹42,000."]
+          - [Sworn statement, "All the goats were healthy on the day I sold them."]
+        pair: [1, 4]
+        why: Four goats with fever that morning are not healthy goats that day.
+  - id: numbers
+    title: Dates, times and amounts
+    about: Each line sounds right alone. Put the numbers side by side.
+    example:
+      lines:
+        - [Sworn statement, "He paid me at my shop."]
+        - [Sworn statement, "The three of us shared the ₹60,000 equally."]
+        - [Sworn statement, "We are cousins."]
+        - [Sworn statement, "My share of it was ₹15,000."]
+      pair: [2, 4]
+      why: A third of ₹60,000 is ₹20,000, not ₹15,000.
+    items:
+      - lines:
+          - [Sworn statement, "I was in my shop from nine in the morning to eight at night, without a break."]
+          - [Sworn statement, "I sell cloth."]
+          - ["His train ticket for the same day", "Left the station at 2.15 p.m. Checked on board."]
+          - ["Shop sign", "Open 9 a.m. to 8 p.m."]
+        pair: [1, 3]
+        why: He was on a train at 2.15, so he was not in the shop all day. The sign shows only when the shop is open.
+      - lines:
+          - [Sworn statement, "The agreed price was ₹75,000."]
+          - [Sworn statement, "I paid in the presence of my wife."]
+          - [Sworn statement, "That day I paid exactly half the price, ₹30,000."]
+          - [Sworn statement, "The rest was due after the harvest."]
+        pair: [1, 3]
+        why: Half of ₹75,000 is ₹37,500.
+      - lines:
+          - [Sworn statement, "I use the phone for my work."]
+          - [Sworn statement, "I bought this phone new in January 2023."]
+          - ["Repair bill, 2024", "Screen replaced, ₹2,100."]
+          - ["Maker’s label on the phone", "Made in August 2023."]
+        pair: [2, 4]
+        why: Nobody can buy it seven months before it was made.
+      - lines:
+          - [Sworn statement, "The meeting lasted two hours and ended at six."]
+          - [Sworn statement, "Nine people came."]
+          - ["Minutes book", "Meeting opened at 5 p.m."]
+          - ["Signature sheet", "Nine signatures."]
+        pair: [1, 3]
+        why: Two hours that end at six begin at four, not five.
+      - lines:
+          - [Sworn statement, "She cooked for us."]
+          - ["Wage book in his handwriting", "April 2022: wages paid to her."]
+          - [Sworn statement, "I paid her in cash."]
+          - [Sworn statement, "She first worked for me in June 2022."]
+        pair: [2, 4]
+        why: He was paying her wages two months before he says she started.
+      - lines:
+          - [Sworn statement, "I gave him the money on a Sunday."]
+          - [Sworn statement, "I gave it to him once only."]
+          - ["His receipt for the money, signed as he took it", "Wednesday, 8 May 2024."]
+          - [Sworn statement, "He counted it."]
+        pair: [1, 3]
+        why: The receipt was signed as he took the money, and that was a Wednesday.
+  - id: check
+    title: The check
+    about: Six cases with five lines each. Five right answers pass the unit. You may try it first and skip the lessons.
+    check: true
+    items:
+      - lines:
+          - [Buyer of the land, "I had wanted to live there for years."]
+          - [Buyer of the land, "Nobody ever told me that there was a court case over the land."]
+          - [Buyer of the land, "I borrowed part of the price."]
+          - [Buyer of the land, "The seller told me about the court case, and I asked for a lower price."]
+          - [Buyer of the land, "There is a well on the land."]
+        pair: [2, 4]
+        why: She cannot bargain over a court case that nobody told her about.
+      - lines:
+          - ["Repair shop slip, 5 August", "Same cycle, by its frame number. Brought in by the owner himself."]
+          - [Sworn statement, "The yard has a low wall."]
+          - [Sworn statement, "I bought the cycle last year."]
+          - [Sworn statement, "The cycle was stolen on 2 August, and I have not seen it since."]
+          - ["Bill for the cycle, the year before", "₹7,400."]
+        pair: [1, 4]
+        why: Three days after the theft he brought the same cycle for repair.
+      - lines:
+          - [Sworn statement, "I store the rice behind my house."]
+          - [Sworn statement, "I sold all 120 sacks that week."]
+          - ["Weighing slip", "Each sack is 50 kg."]
+          - [Sworn statement, "The price was good that week."]
+          - ["His stock book, end of the same week", "45 of the 120 sacks are left."]
+        pair: [2, 5]
+        why: If 45 sacks were left, he did not sell all 120.
+      - lines:
+          - [Clerk, "I signed the letter at my desk."]
+          - [Clerk, "It was a one-page letter."]
+          - [Clerk, "I signed it without looking at a single line."]
+          - [Clerk, "The manager was in a hurry."]
+          - [Clerk, "Before I signed, I corrected the spelling of my name in the second line."]
+        pair: [3, 5]
+        why: To correct the second line she had to look at it.
+      - lines:
+          - [Sworn statement, "At ten in the morning on 4 July I stood beside her at the registry office."]
+          - [Sworn statement, "She signed with her own pen."]
+          - ["Hospital record", "He was admitted on 3 July and stayed in the ward until 6 July."]
+          - [Sworn statement, "She is my aunt."]
+          - ["Registry book", "Her signature, 4 July."]
+        pair: [1, 3]
+        why: On 4 July he was in a hospital ward. The registry book shows that she was there, not that he was.
+      - lines:
+          - [Elder brother, "We grew up in the same house."]
+          - [Elder brother, "There has never been any quarrel between my brother and me."]
+          - [Elder brother, "My brother is a teacher."]
+          - [Elder brother, "We quarrelled over our father’s house, and he took me to court."]
+          - [Elder brother, "Our father died in 2015."]
+        pair: [2, 4]
+        why: A quarrel that went to court is a quarrel.

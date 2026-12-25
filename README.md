@@ -14,6 +14,18 @@ python start.py
 
 The first start needs the internet and takes a few minutes. After that the game runs without it. Phones on the same Wi-Fi open the address it prints.
 
+If port 8000 is taken, set another one first, for example `PORT=8001` (in PowerShell `$env:PORT = "8001"`).
+
+## What you can play
+
+- **Daily Witness:** one witness, a few minutes.
+- **A duel:** two students, opposite sides of the same case.
+- **Solo Case:** a whole case with two witnesses, 30 questions and no clock.
+- **Skill Path:** short exercises. Find the two statements that cannot both be true.
+- **Classroom Live:** the class proposes and votes on phones, and the witness answers on the big screen. The professor holds a remote. Up to 200 phones.
+
+After a run, the report shows the weakest questions. Write one again to compare the two versions.
+
 ## Switch the AI model on
 
 There are two ways. Without either, or when the model does not answer in time, the built-in reader works alone.
@@ -48,7 +60,7 @@ Both commands compare the game with and without the AI on questions that neither
 | `backend/content` | The open sample cases. Their answers are public on purpose. |
 | `backend/content-private` | Your real cases. Git ignores this folder. |
 | `backend/chanakya/engine` | Reads a question, answers it, checks the exit |
-| `backend/chanakya/play` | Single runs, duels, the clock, the reveal, the report |
+| `backend/chanakya/play` | Single runs, whole cases, duels, classes, lessons, XP and badges, the reveal, the report |
 | `frontend/src` | The pages |
 
 ## Tests
@@ -57,4 +69,6 @@ Both commands compare the game with and without the AI on questions that neither
 cd backend && .venv/bin/python -m pip install -r requirements-dev.txt && .venv/bin/python -m pytest -q
 ```
 
-The three sample cases are drafts. A law professor has not approved them yet.
+On Windows, Python is at `.venv\Scripts\python.exe`.
+
+The three sample cases, the Solo Case and the lessons are drafts. A law professor has not approved them yet.

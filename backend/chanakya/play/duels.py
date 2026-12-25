@@ -17,7 +17,7 @@ from chanakya import db, players
 from chanakya.cases import library, vault
 from chanakya.engine import conduct, draw, model
 from chanakya.engine.witness import CONTRADICTION, INNOCENT, INSULT, MOST_INNOCENT, POINTS, PUT
-from chanakya.play import common, results
+from chanakya.play import common, progress, results
 from chanakya.play.modes import CHALLENGE_S, HOLD_S, LATE_S, LOBBY_S, MODES, PREPARED_CLOCK_S, QUIET_S, SHOW_S, START_S
 
 log = logging.getLogger("chanakya")
@@ -189,6 +189,9 @@ def _finished(d: Duel, side: str) -> None:
     common.event(d["code"], "finished", side=side, score=seat["state"]["score"])
     if not seat["practice"] and seat["player"] and seat["turns"]:
         players.practised(seat["player"])
+        if d["kind"] != "prepared":  # it starts near its end, for the show
+            part = {"case": d["case"], "side": side, "turns": seat["turns"], "state": seat["state"]}
+            progress.finished(seat["player"], "quick", f"{d['code']}.{side}", d["case"], [part], not seat["gave_up"], seat["left"] / QUICK.clock_s)
     if all(s["phase"] in ("waiting", "done") for s in d["seats"].values()):
         _both(d, "done", None)
 
@@ -485,7 +488,7 @@ def _winner_view(d: Duel, side: str, mine: list[Any], you: dict[str, Any], them:
     return {
         "result": result, "headline": headline, "detail": top.name if top and won else None, "why": why,
         "tryNow": {"clue": missed.name, "questions": missed.questions[:2]} if missed else None,
-        "rematch": d["kind"] in ("live", "practice"),
+        "rematch": d["kind"] in ("live", "practice"), "earned": progress.earned(d["seats"][side]["player"], f"{d['code']}.{side}"),
     }  # fmt: skip
 
 
@@ -501,7 +504,8 @@ def report(d: Duel, side: str) -> dict[str, Any]:
     if seat["phase"] != "done":
         raise players.error(409, "open", "The report opens when both players are finished.")
     n = len(seat["state"]["opened"])
-    return results.report(d["case"], side, seat["state"]["damaging"], seat["turns"], [f"You opened {n} of 3", "hidden details"], [])
+    part = results.Part(d["code"], d["case"], side, seat["state"]["damaging"], seat["turns"])
+    return results.report(library.brief(d["case"]).title, [part], [f"You opened {n} of 3", "hidden details"], [])
 
 
 def rematch(d: Duel, side: str, player: players.Player) -> Duel:

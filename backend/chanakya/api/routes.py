@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from chanakya import db, players
 from chanakya.cases import library
 from chanakya.engine import meaning, model
-from chanakya.play import common, duels, results, runs
+from chanakya.play import classroom, common, duels, path, progress, results, rewrites, runs, solo
 
 router = APIRouter(prefix="/api")
 Json = dict[str, Any]
@@ -35,6 +35,53 @@ class Ask(BaseModel):
     key: str = Field(min_length=8, max_length=64)
     text: str = Field(max_length=2000)
     documentId: str | None = Field(None, max_length=8)
+
+
+class StartSolo(BaseModel):
+    caseId: str = Field(max_length=60)
+
+
+class AskSolo(Ask):
+    witness: int
+
+
+class Rewrite(BaseModel):
+    ref: str = Field(max_length=40)
+    n: int
+    text: str = Field(max_length=2000)
+
+
+class StartLesson(BaseModel):
+    lesson: str = Field(max_length=40)
+
+
+class Pair(BaseModel):
+    n: int
+    pair: list[int] = Field(min_length=2, max_length=2)
+
+
+class NewClass(BaseModel):
+    caseId: str = Field(max_length=60)
+    side: Literal["a", "b"]
+    minutes: Literal[15, 20]
+
+
+class Proposal(BaseModel):
+    text: str = Field(max_length=2000)
+
+
+class Choice(BaseModel):
+    id: int
+
+
+class Key(BaseModel):
+    key: str = Field(max_length=64)
+
+
+class Command(Key):
+    what: Literal["start", "lock", "unlock", "pause", "resume", "more", "next", "block", "overrule", "end", "hands", "rounds", "ask"]
+    id: int | None = None
+    text: str | None = Field(None, max_length=2000)
 
 
 class NewDuel(BaseModel):
@@ -93,7 +140,8 @@ def home(player: players.Current) -> Json:
             state, action = {"waiting": ("Waiting for the other side", "Look"), "lobby": ("Waiting for the other side", "Open")}.get(phase, ("Your move", "Continue"))
             matters.append({"code": d["code"], "title": title, "state": state, "action": action})
     me_ = players.me(player)
-    return {"me": me_, "date": f"{today:%A}, {players.day_name(today)}", "daily": daily, "matters": matters[:5], "past": past[:5], "dayNumber": me_["practiceDays"]}
+    return {"me": me_, "date": f"{today:%A}, {players.day_name(today)}", "daily": daily, "matters": matters[:5], "past": past[:5], "dayNumber": me_["practiceDays"],
+            "solos": solo.listed(player["id"]), "path": path.unit(player["id"])}
 
 
 # ------------------------------------------------------------------ runs
@@ -130,6 +178,140 @@ def retry_run(run_id: str, player: players.Current) -> Json:
 @router.get("/runs/{run_id}/report")
 def run_report(run_id: str, player: players.Current) -> Json:
     return runs.report(runs.get(run_id, player["id"]))
+
+
+# ------------------------------------------------------------------ the Solo Case, rewriting, the Skill Path, badges
+
+
+@router.get("/solos")
+def solo_cases(player: players.Current) -> Json:
+    return {"cases": solo.listed(player["id"])}
+
+
+@router.post("/solos")
+def start_solo(body: StartSolo, player: players.Current) -> Json:
+    return solo.view(solo.start(player["id"], body.caseId))
+
+
+@router.get("/solos/{run_id}")
+def get_solo(run_id: str, player: players.Current) -> Json:
+    return solo.view(solo.get(run_id, player["id"]))
+
+
+@router.post("/solos/{run_id}/ask")
+async def ask_solo(run_id: str, body: AskSolo, player: players.Current) -> Json:
+    return await solo.ask(run_id, player["id"], body.witness, body.key, body.text, body.documentId)
+
+
+@router.post("/solos/{run_id}/end")
+async def end_solo(run_id: str, player: players.Current) -> Json:
+    return solo.view(await solo.end(run_id, player["id"]))
+
+
+@router.get("/solos/{run_id}/report")
+def solo_report(run_id: str, player: players.Current) -> Json:
+    return solo.report(solo.get(run_id, player["id"]))
+
+
+@router.post("/rewrites")
+def rewrite(body: Rewrite, player: players.Current) -> Json:
+    *_, turns = _log_source(body.ref, player)
+    turn = next((t for t in turns if t["n"] == body.n), None)
+    if turn is None:
+        raise players.error(404, "no_question", "There is no such question.")
+    return rewrites.compare(player["id"], body.ref, turn, body.text)
+
+
+@router.get("/path")
+def skill_path(player: players.Current) -> Json:
+    return path.unit(player["id"])
+
+
+@router.post("/path")
+def start_lesson(body: StartLesson, player: players.Current) -> Json:
+    return path.start(player["id"], body.lesson)
+
+
+@router.get("/path/{try_id}")
+def get_lesson(try_id: str, player: players.Current) -> Json:
+    return path.view(try_id, player["id"])
+
+
+@router.post("/path/{try_id}/answer")
+def answer_lesson(try_id: str, body: Pair, player: players.Current) -> Json:
+    return path.answer(try_id, player["id"], body.n, body.pair)
+
+
+@router.get("/badges")
+def badges(player: players.Current) -> Json:
+    return {"badges": progress.badges(player["id"])}
+
+
+# ------------------------------------------------------------------ the class
+
+
+@router.get("/class/cases")
+async def class_cases() -> Json:
+    return {"cases": classroom.cases()}
+
+
+@router.post("/class")
+async def new_class(body: NewClass, player: players.Current) -> Json:
+    r = classroom.create(player, body.caseId, body.side, body.minutes)
+    return {"code": r["code"], "key": r["key"]}
+
+
+@router.get("/class/{code}")
+async def class_screen(code: str) -> Json:
+    return classroom.public(classroom.find(code))
+
+
+@router.get("/class/{code}/brief")
+async def class_brief(code: str) -> Json:
+    return classroom.brief(classroom.find(code))
+
+
+@router.get("/class/{code}/me")
+async def class_me(code: str, player: players.Current) -> Json:
+    return classroom.mine(classroom.find(code), player["id"])
+
+
+@router.post("/class/{code}/join")
+async def class_join(code: str, player: players.Current) -> Json:
+    r = classroom.find(code)
+    classroom.join(r, player)
+    return classroom.mine(r, player["id"])
+
+
+@router.post("/class/{code}/propose")
+async def class_propose(code: str, body: Proposal, player: players.Current) -> Json:
+    r = classroom.find(code)
+    refused = classroom.propose(r, player["id"], body.text)
+    return {"refused": refused, "view": classroom.mine(r, player["id"])}
+
+
+@router.post("/class/{code}/pick")
+async def class_pick(code: str, body: Choice, player: players.Current) -> Json:
+    r = classroom.find(code)
+    classroom.pick(r, player["id"], body.id)
+    return classroom.mine(r, player["id"])
+
+
+@router.post("/class/{code}/vote")
+async def class_vote(code: str, body: Choice, player: players.Current) -> Json:
+    r = classroom.find(code)
+    classroom.vote(r, player["id"], body.id)
+    return classroom.mine(r, player["id"])
+
+
+@router.post("/class/{code}/remote")
+async def class_remote(code: str, body: Key) -> Json:
+    return classroom.remote(classroom.find(code), body.key)
+
+
+@router.post("/class/{code}/do")
+async def class_do(code: str, body: Command) -> Json:
+    return classroom.command(classroom.find(code), body.key, body.what, body.id, body.text)
 
 
 # ------------------------------------------------------------------ duels
@@ -242,6 +424,16 @@ def _log_source(ref: str, player: players.Player) -> tuple[str, str, str, list[J
         if run["status"] != "done":
             raise players.error(409, "open", "The log opens when the session is over.")
         return ref, run["case_id"], "a", run["data"]["turns"]
+    if ref.startswith("s_"):
+        run_id, _, i = ref.partition(".")
+        run = solo.get(run_id, player["id"])
+        if run["status"] != "done":
+            raise players.error(409, "open", "The log opens when the session is over.")
+        seats = run["data"]["seats"]
+        if not (i or "0").isdigit() or int(i or 0) >= len(seats):
+            raise players.error(404, "no_log", "There is no such witness.")
+        s = seats[int(i or 0)]
+        return f"{run_id}.{i or 0}", s["case"], s["side"], s["turns"]
     d = duels.find(ref)
     side = duels.my_side(d, player["id"])
     if d["seats"][side]["phase"] != "done":

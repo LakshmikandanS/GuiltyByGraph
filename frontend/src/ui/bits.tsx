@@ -4,7 +4,7 @@ import note from "../art/note.svg";
 import daybook from "../art/daybook.svg";
 import { strikeLine } from "../art/ink";
 import type { Failure } from "../lib/api";
-import type { Brief, Doc } from "../lib/types";
+import type { Brief, Doc, Earned as EarnedInfo } from "../lib/types";
 
 export const NOTICE = "Fictional case for practice. Not legal advice.";
 export const Notice = ({ text = NOTICE }: { text?: string }) => <p className="notice">{text}</p>;
@@ -129,6 +129,18 @@ export function Papers({ brief, open, broken }: { brief: Brief; open?: "statemen
       </ul>}
       <Notice text={brief.notice} />
     </div>
+  );
+}
+
+/** What a run brought, in one quiet line. Shown only at its end. */
+export function Earned({ e }: { e: EarnedInfo | null | undefined }) {
+  if (!e || (!e.xp && !e.badges.length && !e.full)) return null;
+  return (
+    <section className="earned" aria-label="What this run brought">
+      {e.xp > 0 && <p><b>{e.xp} XP</b> <span className="quiet">{e.lines.map((l) => `${l.label} ${l.xp}`).join(", ")}</span></p>}
+      {e.full && <p className="quiet small">That is the most a day can bring. The court sits again tomorrow.</p>}
+      {e.badges.map((b) => <p key={b.name}><b>{b.name}</b> <span className="quiet">New badge. {b.how}</span></p>)}
+    </section>
   );
 }
 

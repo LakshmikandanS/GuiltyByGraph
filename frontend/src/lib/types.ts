@@ -94,7 +94,13 @@ export interface RunResult {
   closest: { n: number; question: string; lacked: string } | null;
   helpUsed: string[];
   card: ResultCard;
+  /** null for a practice run, which pays nothing. */
+  earned: Earned | null;
 }
+
+/** What one run brought. Sent only when the run is over. */
+export interface Earned { xp: number; lines: { label: string; xp: number }[]; full: boolean; badges: { name: string; how: string }[] }
+export interface Badge { name: string; how: string; have: boolean; count: number; of: number }
 
 /** A fixed list of fields. Nothing about the case or the clue can get onto the card. */
 export interface ResultCard {
@@ -151,6 +157,8 @@ export interface Home {
   /** Finished duels, newest first, at most 5. */
   past: { code: string; title: string; line: string }[];
   dayNumber: number;
+  solos: SoloCase[];
+  path: Unit;
 }
 
 export type DuelKind = "live" | "challenge" | "practice" | "prepared";
@@ -249,6 +257,7 @@ export interface Reveal {
     /** Clues you missed, with two approved questions each. */
     tryNow: { clue: string; questions: string[] } | null;
     rematch: boolean;
+    earned: Earned;
   } | null;
 }
 
@@ -260,11 +269,59 @@ export interface Report {
   /** Empty when fewer than 8 questions were asked. */
   skills: { id: string; label: string; n: number; of: number; meaning: string; marks: boolean[] }[];
   tooFew: string | null;
-  change: { title: string; n: number; question: string; why: string } | null;
+  /** Up to two questions worth writing again. `to` names the witness when there were several. */
+  weak: WeakQuestion[];
   missed: { name: string; truth: string; clue: string }[];
   help: string[];
   notice: string;
+  /** Only after a Solo Case, which has no result page of its own. */
+  earned?: Earned;
+  opened?: { name: string; witness: string; truth: string; n: number; question: string }[];
 }
+export interface WeakQuestion { ref: string; n: number; to: string | null; title: string; question: string; why: string }
+
+/** POST /api/rewrites. Both questions marked by code. */
+export interface RewriteSide { question: string; marks: { id: string; label: string; ok: boolean }[] }
+export interface Rewritten { old: RewriteSide; new: RewriteSide; better: string[]; worse: string[]; next: string | null }
+
+/** GET /api/solos */
+export interface SoloCase {
+  id: string; title: string; minutes: string; questions: number; youActFor: string; witnesses: WitnessInfo[]; issues: string[]; status: string;
+  run: { id: string; status: "open" | "done"; used: number; daysLeft: number } | null;
+}
+/** GET /api/solos/:id. Turns are numbered for each witness. */
+export interface Solo {
+  id: string; title: string; status: "open" | "done"; questionsUsed: number; questionsMax: number; daysLeft: number;
+  witnesses: { brief: Brief; mood: Mood; turns: Turn[] }[];
+}
+
+/** GET /api/path */
+export interface Unit { title: string; about: string; passed: boolean; next: string | null; lessons: { id: string; title: string; about: string; check: boolean; best: number | null; of: number; done: boolean }[] }
+export interface Said { who: string; text: string }
+export interface Lesson {
+  id: string; lesson: string; title: string; about: string; check: boolean; status: "open" | "done"; of: number;
+  example: { lines: Said[]; pair: number[]; why: string } | null;
+  item: { n: number; lines: Said[] } | null;
+  marks: boolean[]; right: number | null; passed: boolean | null; earned: Earned | null;
+}
+export interface LessonAnswer { n: number; right: boolean; pair: number[]; why: string; view: Lesson }
+
+/** GET /api/class/:code. The big screen of a class. The counts of a vote come only when it is closed. */
+export interface ClassCase { caseId: string; side: "a" | "b"; title: string; actsFor: string; witness: WitnessInfo; status: string }
+export interface ClassRoom {
+  code: string; title: string; actsFor: string; witness: WitnessInfo;
+  phase: "lobby" | "reading" | "round" | "done";
+  step: "read" | "propose" | "pick" | "vote" | "answer" | "hands" | null;
+  round: number; rounds: number; locked: boolean; hands: boolean; joined: number; asking: boolean; note: string | null; mood: Mood;
+  proposed: number; voted: number; options: { id: number; text: string; votes: number | null }[]; question: string | null; last: Turn | null; turns: Turn[]; opened: number;
+  reveal: { name: string; truth: string; strong: string[]; otherTime: string; opened: boolean; question: { n: number; text: string } | null; closest: { n: number; text: string; lacked: string } | null }[] | null;
+  leftMs: number | null; paused: boolean; serverNow: number;
+}
+export interface ClassMine extends ClassRoom {
+  you: { proposal: { text: string; blocked: boolean } | null; deal: { id: number; text: string }[]; picked: number | null; voted: number | null; earned: Earned | null } | null;
+}
+export interface ClassRemote extends ClassRoom { refused: string | null; proposals: { id: number; text: string; blocked: boolean; option: boolean; votes: number }[] }
+export type ClassDo = "start" | "lock" | "unlock" | "pause" | "resume" | "more" | "next" | "block" | "overrule" | "end" | "hands" | "rounds" | "ask";
 
 /** GET /api/stage/:code. The big screen. Only what both players may see. */
 export interface Stage {

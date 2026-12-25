@@ -15,7 +15,7 @@ def test_only_the_locked_parts_open_hidden_files():
                 names |= {f"{node.module}.{a.name}" for a in node.names}
             elif isinstance(node, ast.Import):
                 names |= {a.name for a in node.names}
-        where = str(file.relative_to(ROOT))
+        where = file.relative_to(ROOT).as_posix()
         if any(n.startswith("chanakya.cases.vault") for n in names):
             assert where in MAY_OPEN, f"{where} opens hidden files"
         if where != "cases/vault.py":

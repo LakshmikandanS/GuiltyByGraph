@@ -5,11 +5,11 @@ import { api } from "../lib/api";
 
 let base: Promise<string> | null = null;
 /** On a laptop the page may be open as "localhost", which a phone cannot reach. The server knows its address in the network. */
-export const joinUrl = (code: string) => {
+export const joinUrl = (code: string, page = "d") => {
   const here = location.origin, local = /^(localhost|127\.|\[::1\])/.test(location.hostname);
-  if (!local) return Promise.resolve(`${here}/d/${code}`);
+  if (!local) return Promise.resolve(`${here}/${page}/${code}`);
   base ??= api.demo().then((d) => d.baseUrl || here, () => here);
-  return base.then((b) => `${b.replace(/\/$/, "")}/d/${code}`);
+  return base.then((b) => `${b.replace(/\/$/, "")}/${page}/${code}`);
 };
 
 export function Qr({ url, label = "Scan to join" }: { url: string; label?: string }) {

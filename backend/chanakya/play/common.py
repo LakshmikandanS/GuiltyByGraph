@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import random
 import re
 from dataclasses import asdict
 from typing import Any
 
 from chanakya import db
 from chanakya.cases import library, vault
-from chanakya.engine import conduct, guard, witness
+from chanakya.engine import conduct, draw, guard, model, witness
 from chanakya.play import skills
 
 db.register(
@@ -44,6 +45,14 @@ def new_state(damaging: list[str] | frozenset[str]) -> dict[str, Any]:
     return asdict(witness.State(damaging=sorted(damaging)))
 
 
+def draw_seats(parts: list[tuple[str, str]], same: list[tuple[str, str]] = []) -> list[dict[str, Any]]:  # noqa: B006
+    """One seat for each witness of one side, drawn together. same: pairs like ("0.daybook", "1.entry") that must agree."""
+    drawn = random.SystemRandom().choice(draw.linked([draw.possible(vault.side(case, which)) for case, which in parts], same))
+    for case, which in parts:
+        model.prepare(library.brief(case), {which: vault.side(case, which)})
+    return [{"case": case, "side": which, "state": new_state(d), "turns": []} for (case, which), d in zip(parts, drawn)]
+
+
 async def put_question(
     case_id: str, which: str, seat: dict[str, Any], ref: str, key: str, text: str, document: str | None, points: bool
 ) -> dict[str, Any]:
@@ -71,10 +80,10 @@ def turn_view(turn: dict[str, Any]) -> dict[str, Any]:
     return {k: turn[k] for k in PUBLIC}
 
 
-def checked(payload: dict[str, Any], case_id: str, hunted: str, seat: dict[str, Any]) -> dict[str, Any]:
+def checked(payload: dict[str, Any], case_id: str, hunted: str, seat: dict[str, Any], own_words: list[str] | None = None) -> dict[str, Any]:
     """Nothing leaves while a run is open unless this has read it."""
     opened = {*seat["state"]["opened"], *seat["state"]["explained"]}
-    own = [t["question"] for t in seat["turns"]]
+    own = [t["question"] for t in seat["turns"]] + (own_words or [])
     for which in library.brief(case_id).sides:
         guard.check(payload, vault.side(case_id, which), opened if which == hunted else set(), own)
     return payload

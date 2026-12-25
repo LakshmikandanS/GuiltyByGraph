@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import re
+import time
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -43,20 +45,25 @@ def _three_questions(text: str) -> bool:
     return len(_ASKS.findall(clean(text))) >= 3
 
 
-def _together(own: set[str], picked: set[str], close: dict[str, float]) -> set[str]:
-    """The built-in reader and a small local model. The model is good at naming the clue and at saying "none", and weak at finding every key.
-    So: where both name the same clue, all their keys count. A clue that only the built-in reader names needs a close match."""
+def _clue(ref: str) -> str:
+    return "" if ref == "contradiction" or ref.startswith("put.") else ref.split(".")[0]
 
-    def clue(ref: str) -> str:
-        return "" if ref == "contradiction" or ref.startswith("put.") else ref.split(".")[0]
 
-    extras, mine = {r for r in own if not clue(r)}, {r for r in own if clue(r)}
-    theirs = {r for r in picked if clue(r)}  # alone, it finds contradictions where there are none
-    if not mine:
-        return extras | {r for r in theirs if close[r] >= LOCAL_NEAR}
-    shared = {clue(r) for r in mine} & {clue(r) for r in theirs}
-    sure = {clue(r) for r in mine if close[r] >= BUILT_IN_SURE}
-    return extras | {r for r in mine if clue(r) in shared | sure} | {r for r in theirs if clue(r) in shared and close[r] >= 0.25}
+async def _together(offline: set[str], own: set[str], picked: set[str], close: dict[str, float], fits: Callable[[str], Awaitable[bool | None]]) -> set[str]:
+    """The built-in reader and a small local model. offline: all that the built-in reader found; own: what passed its second look.
+    A key that both name counts. A key that only the model names must be confirmed, or be a near match when it gives no answer.
+    A clue that only the built-in reader names needs a close match."""
+    theirs = {r for r in picked if _clue(r)}  # alone, the model finds contradictions where there are none
+    kept = offline & theirs
+    agreed = {_clue(r) for r in kept}
+    for r in sorted(theirs - offline):
+        if agreed and _clue(r) not in agreed:
+            continue
+        sure = await fits(r)
+        if sure or (sure is None and close[r] >= LOCAL_NEAR):
+            kept = kept | {r}
+    agreed = {_clue(r) for r in kept}
+    return kept | {r for r in own if not _clue(r) or _clue(r) in agreed or close[r] >= BUILT_IN_SURE}
 
 
 async def judge(brief: Brief, which: str, side: HiddenSide, text: str, document: str | None, past: list[tuple[str, str]]) -> Verdict:
@@ -79,6 +86,7 @@ async def judge(brief: Brief, which: str, side: HiddenSide, text: str, document:
         steps.append("The question filter found an insult. No key counts.")
         return v
 
+    began, asked = time.monotonic(), model.reader()
     marked = await model.mark(brief, which, side, text, document, past)
     found = list(dict.fromkeys(offline + (marked.refs if marked else [])))
     steps.append(f"Offline matcher found: {', '.join(offline) or 'nothing'}.")
@@ -96,7 +104,21 @@ async def judge(brief: Brief, which: str, side: HiddenSide, text: str, document:
 
     second = await model.confirm(brief, side, text, document, found) if marked and not marked.local else None
     if marked and marked.local:
-        yes = _together({r for r in offline if matcher.second_look(side, text, document, r)}, set() if _ORDER.search(clean(text)) else set(marked.refs), close)  # an order is not a question
+        picked = set() if _ORDER.search(clean(text)) or len(clean(text).split()) < 3 else set(marked.refs)  # an order is not a question, and "Why?" says nothing
+        checks: list[str] = []
+        heard: list[list[str]] = []
+
+        async def fits(ref: str) -> bool | None:
+            answer = await model.fits(brief, which, side, text, document, ref, began + asked.seconds, heard)  # one limit for the whole question
+            checks.append(f"{ref}: {'no answer' if answer is None else 'fits' if answer else 'does not fit'}")
+            return answer
+
+        yes = await _together(set(offline), {r for r in offline if matcher.second_look(side, text, document, r)}, picked, close, fits)
+        if checks:
+            steps.append(f"The model was asked again. {', '.join(checks)}.")
+        if heard:
+            v.log["confirmSent"] = "\n\n".join([model.FITS, *(sent for sent, _ in heard)])
+            v.log["confirmReceived"] = "\n".join(back for _, back in heard)
     elif second:
         yes, v.log["confirmSent"], v.log["confirmReceived"] = second
     else:

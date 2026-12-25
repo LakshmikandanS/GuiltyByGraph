@@ -16,6 +16,7 @@ MODES = {
     "first": Mode(questions=6, help_after=(3, 5)),
     "daily": Mode(questions=6),
     "quick": Mode(questions=8, reading_s=240, clock_s=360, points=True),
+    "solo": Mode(questions=30),  # the case file sets the number
 }
 START_S = 5  # both players see the same countdown
 LATE_S = 2  # a question that arrives this long after the end still counts
@@ -25,3 +26,4 @@ HOLD_S = 60  # protection for one run
 CHALLENGE_S = 48 * 3600
 LOBBY_S = 3600
 PREPARED_CLOCK_S = 120
+SOLO_S = 7 * 86400

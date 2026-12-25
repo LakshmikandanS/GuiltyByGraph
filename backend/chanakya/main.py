@@ -16,7 +16,7 @@ from chanakya import db
 from chanakya.api import routes, sockets
 from chanakya.engine import gate, meaning, model
 from chanakya.engine.guard import Leak
-from chanakya.play import duels
+from chanakya.play import classroom, duels
 
 log = logging.getLogger("chanakya")
 STATIC = Path(__file__).parent / "static"
@@ -27,7 +27,7 @@ async def lifespan(_: FastAPI):
     db.connect()
     meaning.ready()
     await gate.close_failing_cases()
-    tasks = [asyncio.create_task(duels.clockwork()), asyncio.create_task(model.keep_ready())]
+    tasks = [asyncio.create_task(duels.clockwork()), asyncio.create_task(classroom.clockwork()), asyncio.create_task(model.keep_ready())]
     yield
     for task in tasks:
         task.cancel()

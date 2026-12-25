@@ -10,7 +10,7 @@ from typing import Any
 from chanakya import db, players
 from chanakya.cases import library, vault
 from chanakya.engine import conduct, draw, model
-from chanakya.play import common, results
+from chanakya.play import common, progress, results
 from chanakya.play.modes import MODES
 
 db.register(
@@ -100,7 +100,8 @@ def view(run: Run) -> dict[str, Any]:
     if not done:
         return common.checked(out, run["case_id"], "a", data)
     day = players.day_name(dt.date.fromisoformat(run["day"]))
-    out["result"] = results.run_result(run["case_id"], data["state"]["damaging"], data["turns"], _title(run), day, mode.questions, _helps(run))
+    earned = None if run["practice"] else progress.earned(run["player_id"], run["id"])
+    out["result"] = {"earned": earned} | results.run_result(run["case_id"], data["state"]["damaging"], data["turns"], _title(run), day, mode.questions, _helps(run))
     return out
 
 
@@ -112,10 +113,13 @@ def _helps(run: Run) -> list[str]:
     return used
 
 
-def _finish(run: Run) -> None:
+def _finish(run: Run, complete: bool = True) -> None:
     run["status"] = "done"
     common.event(run["id"], "ended")
     players.practised(run["player_id"])
+    if not run["practice"] and run["data"]["turns"]:  # "Try it now" pays nothing
+        seat = {"case": run["case_id"], "side": "a", "turns": run["data"]["turns"], "state": run["data"]["state"]}
+        progress.finished(run["player_id"], run["mode"], run["id"], run["case_id"], [seat], complete)
 
 
 async def ask(run_id: str, player_id: str, key: str, text: str, document: str | None) -> dict[str, Any]:
@@ -145,7 +149,7 @@ async def ask(run_id: str, player_id: str, key: str, text: str, document: str | 
 
 def end(run: Run) -> Run:
     if run["status"] == "open":
-        _finish(run)
+        _finish(run, complete=False)
         _save(run)
     return run
 
@@ -156,4 +160,5 @@ def report(run: Run) -> dict[str, Any]:
     turns = run["data"]["turns"]
     at = next((t["n"] for t in turns if t["kind"] == "opened"), None)
     head = ["You opened it", f"with question {at}"] if at else ["It stayed closed", "this time"]
-    return results.report(run["case_id"], "a", run["data"]["state"]["damaging"], turns, head, _helps(run))
+    part = results.Part(run["id"], run["case_id"], "a", run["data"]["state"]["damaging"], turns)
+    return results.report(library.brief(run["case_id"]).title, [part], head, _helps(run))

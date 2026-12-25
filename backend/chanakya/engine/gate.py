@@ -8,6 +8,7 @@ import random
 import sys
 
 from chanakya.cases import library, vault
+from chanakya.cases.format import SoloCase
 from chanakya.engine import draw, guard, model, witness
 from chanakya.engine.judge import judge
 
@@ -73,6 +74,20 @@ async def problems(case_id: str) -> list[str]:
     return bad
 
 
+def solo_problems(solo: SoloCase) -> list[str]:
+    """The links between the witnesses of a Solo Case must name real clues and leave at least one draw."""
+    sides = []
+    for w in solo.witnesses:
+        if w.side not in library.brief(w.case).sides:
+            return [f"{solo.id}: {w.case} has no side {w.side}"]
+        sides.append(vault.side(w.case, w.side))
+    known = {f"{i}.{c.id}" for i, side in enumerate(sides) for c in side.clues}
+    wrong = [ref for link in solo.same for ref in link if ref not in known]
+    if wrong:
+        return [f"{solo.id}: a link names {ref}, which does not exist" for ref in wrong]
+    return [] if draw.linked([draw.possible(s) for s in sides], solo.same) else [f"{solo.id}: no draw satisfies its links"]
+
+
 async def close_failing_cases() -> None:
     """At the start of the server: a case that fails is taken out, with the reason in the log."""
     for case_id in list(library.briefs()):
@@ -80,6 +95,10 @@ async def close_failing_cases() -> None:
         if found:
             log.error("Case %s is not served: %s", case_id, "; ".join(found))
             library.briefs().pop(case_id)
+    for solo in library.solos():
+        if bad := solo_problems(solo):
+            log.error("Solo Case %s is not served: %s", solo.id, "; ".join(bad))
+            library.closed_solos.add(solo.id)
 
 
 async def main() -> int:
@@ -90,6 +109,10 @@ async def main() -> int:
         print(f"{'FAIL' if found else 'pass'}  {case_id}")
         for line in found:
             print("      " + line)
+    for solo in library.solos():
+        bad = solo_problems(solo)
+        failed += len(bad)
+        print(f"{'FAIL' if bad else 'pass'}  {solo.id}" + "".join(f"\n      {line}" for line in bad))
     return 1 if failed else 0
 
 

@@ -7,7 +7,7 @@ import { useAsk, useLoad, useTitle } from "../lib/hooks";
 import { store } from "../lib/prefs";
 import type { Run } from "../lib/types";
 import { Card } from "../ui/Card";
-import { Emph, Notice, Papers, Top, Waiting } from "../ui/bits";
+import { Earned, Emph, Notice, Papers, Top, Waiting } from "../ui/bits";
 import { Courtroom } from "./Courtroom";
 import { ReportView } from "./Report";
 
@@ -90,6 +90,7 @@ export function RunResultPage() {
       <Marks kinds={r.marks} h={54} w={5.5} pitch={26} width={220} label={marksLabel(r.marks)} className="row-marks" />
       <p className="quiet small">One stroke for each question. Red opened the detail. A side stroke met one of its keys.</p>
       {r.helpUsed.length > 0 && <p className="quiet small">Help used: {r.helpUsed.join(", ")}.</p>}
+      <Earned e={r.earned} />
       <section className="other"><p>{first ? "Next time, the same clue may be innocent" : "For another student, the same clue may be innocent"}</p><p className="truth">{r.otherTime}</p></section>
       {first ? (
         r.opened ? <section className="keep"><h2>Keep this win?</h2><p>A name is enough. It is stored with your result on this server.</p>

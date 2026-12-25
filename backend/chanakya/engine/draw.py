@@ -29,6 +29,15 @@ def one(side: HiddenSide, rng: random.Random | None = None) -> frozenset[str]:
     return (rng or random.SystemRandom()).choice(possible(side))
 
 
+def linked(options: list[list[frozenset[str]]], same: list[tuple[str, str]]) -> list[tuple[frozenset[str], ...]]:
+    """Every draw for several witnesses together. same: pairs like ("0.daybook", "1.entry") that must agree."""
+    def damaging(ref: str, drawn: tuple[frozenset[str], ...]) -> bool:
+        seat, clue = ref.split(".")
+        return clue in drawn[int(seat)]
+
+    return [d for d in itertools.product(*options) if all(damaging(a, d) == damaging(b, d) for a, b in same)]
+
+
 def pair(case: Hidden, rng: random.Random | None = None) -> dict[str, frozenset[str]]:
     """Both sides of one match. Both players always play the same truths."""
     rng = rng or random.SystemRandom()

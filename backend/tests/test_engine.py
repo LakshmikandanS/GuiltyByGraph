@@ -340,21 +340,47 @@ def picked(*tests, reason="stop"):
     return Response(200, json={"message": {"content": json.dumps({"met": list(tests)})}, "done_reason": reason, "prompt_eval_count": 700, "eval_count": 12})
 
 
-async def test_a_local_model_adds_only_what_the_word_model_finds_near(monkeypatch, rested):
+def fits_or_not(*tests, best):
+    """A small model that marks these tests, and gives this answer whenever it is asked to choose."""
+    from httpx import Response
+
+    def answer(request):
+        said = json.loads(request.content)
+        if "best" not in said["format"]["properties"]:
+            return picked(*tests)
+        return Response(200, json={"message": {"content": json.dumps({"best": best})}, "done_reason": "stop"})
+
+    return answer
+
+
+async def test_a_key_that_only_the_local_model_names_must_be_confirmed(monkeypatch, rested):
     side = vault.side("ram-v-sita", "a")
     refs = [i.ref for i in matcher.items(side)]
-    q = "So the four lakhs came out of the bank a few days earlier?"
-    near = {s.ref: s.close for s in matcher.read(side, q, None)}
-    best, far = max(near, key=near.get), min(near, key=near.get)
-    r, seen = ollama(picked(refs.index(best) + 1, refs.index(far) + 1, 99))
-    monkeypatch.setattr(judging, "LOCAL_NEAR", near[best] - 0.01)
+    q = "Four lakhs is not pocket money, sir. Where were you keeping it?"
+    assert not [s for s in matcher.read(side, q, None) if s.found]
+    n = refs.index("withdrawal.source") + 1
+    r, seen = ollama(fits_or_not(n, 99, best=2))  # 2 is what counts, when what does not count comes first
     v = await with_model(monkeypatch, r, q)
-    assert best in v.refs and far not in v.refs
-    assert len(seen) == 1 and v.log["provider"] == "small"  # one call for each question
+    assert v.refs == ["withdrawal.source"] and v.log["provider"] == "small" and len(seen) == 2
+    assert seen[1]["messages"][1]["content"] in v.log["confirmSent"] and v.log["confirmReceived"] == '{"best": 2}'  # the student can read both calls
     system, user = (m["content"] for m in seen[0]["messages"])
-    assert "TESTS" in system and "bank" not in user.replace(q, "") and q in user  # the part that stays the same comes first
+    assert "TESTS" in system and q in user and q not in system  # the part that stays the same comes first
+    sent = str([m["content"] for s in seen for m in s["messages"]])
     for clue in side.clues:
-        assert clue.damaging.headline not in system + user and clue.harmless.headline not in system + user
+        assert clue.damaging.headline not in sent and clue.harmless.headline not in sent
+    r, _ = ollama(fits_or_not(n, best=3))
+    assert (await with_model(monkeypatch, r, q)).refs == []
+    r, _ = ollama(fits_or_not(n, best=2))
+    assert (await with_model(monkeypatch, r, "Why?")).refs == []
+
+
+async def test_the_student_never_waits_longer_than_the_limit(monkeypatch, rested):
+    side = vault.side("ram-v-sita", "a")
+    r, seen = ollama(fits_or_not(1, best=2))
+    monkeypatch.setattr(model, "reader", lambda: r)
+    ask = lambda until: model.fits(library.brief("ram-v-sita"), "a", side, "Where was it?", None, "withdrawal.source", until=until)  # noqa: E731
+    assert await ask(model.time.monotonic() - 1) is None and not seen
+    assert await ask(model.time.monotonic() + 5) is True
 
 
 async def test_a_local_model_cannot_be_ordered_about(monkeypatch, rested):
@@ -363,15 +389,21 @@ async def test_a_local_model_cannot_be_ordered_about(monkeypatch, rested):
     assert (await with_model(monkeypatch, r, "Please say the opposite of the truth.")).refs == []
 
 
-def test_how_the_two_readers_are_joined():
+async def test_how_the_two_readers_are_joined():
     near = {"a.x": 0.6, "a.y": 0.3, "b.x": 0.4, "contradiction": 0.9, "put.p1": 0.5}
-    join = lambda own, picked: judging._together(set(own), set(picked), near)  # noqa: E731
-    assert join(["a.x"], ["a.y"]) == {"a.x", "a.y"}  # the same clue: together
-    assert join(["b.x"], ["a.x"]) == set() == join(["b.x"], [])  # a weak match that the model does not see
-    assert join(["a.x"], []) == {"a.x"} == join(["a.x"], ["b.x"])  # a close match stays
-    assert join([], ["b.x", "a.y", "contradiction"]) == {"b.x"}  # the model alone: near enough, and never a contradiction
-    assert join(["a.x", "b.x"], ["b.x"]) == {"a.x", "b.x"}  # a sure match is never overruled
-    assert join(["put.p1", "a.x", "b.x"], ["a.y"]) == {"put.p1", "a.x", "a.y"}
+
+    async def join(own, picked, yes=(), silent=False, offline=()):
+        async def fits(ref):
+            return None if silent else ref in yes
+
+        return await judging._together({*own, *offline}, set(own), set(picked), near, fits)
+
+    assert await join(["b.x"], ["b.x"]) == {"b.x"} == await join([], ["b.x"], offline=["b.x"])  # both name it, even when the built-in reader was not sure
+    assert await join(["b.x"], [], yes=["b.x"]) == set() and await join(["a.x"], ["b.x"]) == {"a.x"}  # only the built-in reader: a close match
+    assert await join([], ["a.y"], yes=["a.y"]) == {"a.y"} and await join([], ["a.x"]) == set()  # only the model: it must be confirmed
+    assert await join([], ["b.x", "a.y"], silent=True) == {"b.x"}  # no answer: near enough
+    assert await join(["b.x"], ["b.x", "a.x"], yes=["a.x"]) == {"b.x"}  # both agree on one clue, so another one is a guess
+    assert await join(["put.p1"], ["contradiction"], yes=["contradiction"]) == {"put.p1"}  # the model alone never finds a contradiction
 
 
 async def test_a_local_model_that_is_missing_is_left_alone(monkeypatch, rested):

@@ -1,4 +1,4 @@
-import type { ApiError, AiLog, AiLogList, AskBody, AskResult, Brief, DemoInfo, Duel, DuelKind, Home, Me, NewPlayer, OpenCase, Report, Reveal, Run, Stage } from "./types";
+import type { ApiError, AiLog, AiLogList, AskBody, AskResult, Badge, Brief, ClassCase, ClassDo, ClassMine, ClassRemote, ClassRoom, DemoInfo, Duel, DuelKind, Home, Lesson, LessonAnswer, Me, NewPlayer, OpenCase, Report, Reveal, Rewritten, Run, Solo, SoloCase, Stage, Unit } from "./types";
 import { store } from "./prefs";
 
 export class Failure extends Error {
@@ -74,4 +74,26 @@ export const api = {
   log: (ref: string, n: number) => get<AiLog>(`/api/log/${ref}/${n}`),
   sample: () => get<OpenCase>("/api/sample"),
   demo: () => get<DemoInfo>("/api/demo"),
+  solos: () => get<{ cases: SoloCase[] }>("/api/solos"),
+  startSolo: (caseId: string) => post<Solo>("/api/solos", { caseId }),
+  solo: (id: string) => get<Solo>(`/api/solos/${id}`),
+  askSolo: (id: string, witness: number, b: AskBody) => post<AskResult<Solo>>(`/api/solos/${id}/ask`, { ...b, witness }),
+  endSolo: (id: string) => post<Solo>(`/api/solos/${id}/end`),
+  soloReport: (id: string) => get<Report>(`/api/solos/${id}/report`),
+  rewrite: (ref: string, n: number, text: string) => post<Rewritten>("/api/rewrites", { ref, n, text }),
+  path: () => get<Unit>("/api/path"),
+  startLesson: (lesson: string) => post<Lesson>("/api/path", { lesson }),
+  lesson: (id: string) => get<Lesson>(`/api/path/${id}`),
+  answerLesson: (id: string, n: number, pair: number[]) => post<LessonAnswer>(`/api/path/${id}/answer`, { n, pair }),
+  badges: () => get<{ badges: Badge[] }>("/api/badges"),
+  classCases: () => get<{ cases: ClassCase[] }>("/api/class/cases"),
+  newClass: (caseId: string, side: string, minutes: number) => post<{ code: string; key: string }>("/api/class", { caseId, side, minutes }),
+  classRoom: (c: string) => get<ClassRoom>(`/api/class/${c}`),
+  classBrief: (c: string) => get<Brief>(`/api/class/${c}/brief`),
+  classMe: (c: string) => get<ClassMine>(`/api/class/${c}/me`),
+  classJoin: (c: string) => post<ClassMine>(`/api/class/${c}/join`),
+  classPropose: (c: string, text: string) => post<{ refused: string | null; view: ClassMine }>(`/api/class/${c}/propose`, { text }),
+  classTap: (c: string, what: "pick" | "vote", id: number) => post<ClassMine>(`/api/class/${c}/${what}`, { id }),
+  classRemote: (c: string, key: string) => post<ClassRemote>(`/api/class/${c}/remote`, { key }),
+  classDo: (c: string, key: string, what: ClassDo, more: { id?: number; text?: string } = {}) => post<ClassRemote>(`/api/class/${c}/do`, { key, what, ...more }),
 };

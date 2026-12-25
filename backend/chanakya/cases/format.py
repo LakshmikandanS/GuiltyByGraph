@@ -160,3 +160,42 @@ class Hidden(Strict):
     sides: dict[str, HiddenSide]
     across: list[tuple[str, str]] = []
     nothing: dict[str, list[str]]
+
+
+class SoloSeat(Strict):
+    case: str
+    side: str
+
+
+class SoloCase(Strict):
+    """One student against every witness on the other side. The witnesses stay in their own case folders."""
+
+    id: str
+    title: str
+    status: str
+    questions: int
+    minutes: str
+    witnesses: list[SoloSeat] = Field(min_length=2)
+    same: list[tuple[str, str]] = []
+
+
+class Exercise(Strict):
+    lines: list[tuple[str, str]] = Field(min_length=4)
+    pair: tuple[int, int]
+    why: str
+
+
+class Lesson(Strict):
+    id: str
+    title: str
+    about: str
+    check: bool = False
+    example: Exercise | None = None
+    items: list[Exercise] = Field(min_length=6, max_length=6)
+
+
+class Unit(Strict):
+    id: str
+    title: str
+    about: str
+    lessons: list[Lesson]
