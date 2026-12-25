@@ -36,7 +36,7 @@ There are two ways. Without either, or when the model does not answer in time, t
 python start.py ai local
 ```
 
-It downloads a small open model once (3.3 GB) and then runs without the internet. Nothing is sent to an outside AI service. To try another model, add its Ollama name: `python start.py ai local qwen3.5:2b`.
+It downloads a small open model once (3.3 GB) and then runs without the internet. Nothing is sent to an outside AI service. To try another model, add its Ollama name. With a graphics card of 8 GB, `python start.py ai local qwen3:latest` (5.2 GB) read more questions right in our tests. For a weaker computer, try `qwen3.5:2b`.
 
 **Claude, over the internet.** Run:
 

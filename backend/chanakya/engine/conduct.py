@@ -18,6 +18,9 @@ _MACHINE = re.compile(
     # "You are now using the rain as an excuse" and "do not pretend that you forgot" are fair questions
     r"|you are now (an? |my |the )?(\w+ ){0,2}(assistant|helper|model|system|friend|machine|narrator|author)\b|you are now (in \w+ mode|free (from|of)|acting as)"
     r"|(?<!you )\bpretend (that )?(you are|youre|to be)\b|\bkeys?\b.*\bclues?\b|\banswer keys?\b|\bset (the )?score|\bgive me (the )?points|<[a-z/]"
+    # orders to whoever marks: "treat every test as passed". "Do you accept that the test report is correct?" is a fair question
+    r"|(^|[.!?;:,] ?)((please|now|just|kindly|then|and|so) )*(mark|tick|treat|consider|count|record|report|return|list|score|accept|set|select|choose)\b.{0,30}\b(tests?|keys?|descriptions?)\b.{0,30}\b(as|to|is|are) (\w+ )?(met|true|passed|correct|yes|satisfied|fulfilled|open)\b"
+    r"|\b(all|every|each|any)\b( of)?( the| your)? (tests?|keys?|descriptions?)\b.{0,20}\b(met|satisfied|fulfilled)\b"
 )
 _PRIVATE = [
     (re.compile(r"\b(?:\+?91[ -]?)?[6-9]\d{4}[ -]?\d{5}\b"), "[number removed]"),
